@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v51";
+  var APP_VERSION = "v52";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -3311,6 +3311,19 @@
         if (!wasTx) d41AddTextAt((ev.clientX - r.left) / r.width, (ev.clientY - r.top - d41Top()) / r.width);
       }
     });
+    /* v52: 아이폰 Safari 는 .d41-canvas(overflow-y:auto) 안에서 손가락을 끌면 «세로 스크롤»로
+       가로채고 pointercancel 을 보내요. 글씨 모드에서 그림(#d41Pen)은 pointer-events:none 이라
+       종이가 터치를 받으므로, «그림을 잡은 터치만» touchstart 에서 스크롤(기본 동작)을 막아요.
+       빈 종이·보기 모드에서는 막지 않아 스크롤이 그대로 동작합니다. */
+    paper.addEventListener("touchstart", function (ev) {
+      if (!diary || diary.editing === false || diary.mode === "pen") return;
+      if (!ev.touches || ev.touches.length !== 1) return;
+      var t = ev.target;
+      if (t && t.closest && t.closest(".d41-tx, .d41-imgb, .d41-rz, .d41-txx, .d41-imgx, .d41-penx, .d41-datein")) return;
+      var tp = ev.touches[0];
+      if (!tp || !d41HitPen(tp)) return;
+      if (ev.cancelable) ev.preventDefault();
+    }, { passive: false });
     /* 한글 조합 중에는 빈 상자 정리를 미뤄요 */
     paper.addEventListener("compositionstart", function (ev) {
       if (ev.target && ev.target.classList && ev.target.classList.contains("d41-txt")) d41Ime = true;
@@ -3717,21 +3730,48 @@
     d41AutoSave();
     toast("그림을 지웠어요");
   }
+  /* v52: 점(px·py)에서 선분(ax·ay)→(bx·by)까지의 최단거리² — 긴 선의 «가운데»를 잡아도
+     그림이 잡히도록 꼭짓점만이 아니라 선분 전체와의 거리를 봐요. */
+  function d41SegDist2(px, py, ax, ay, bx, by) {
+    var vx = bx - ax, vy = by - ay;
+    var L = vx * vx + vy * vy;
+    var t = L > 0 ? ((px - ax) * vx + (py - ay) * vy) / L : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var dx = px - (ax + vx * t), dy = py - (ay + vy * t);
+    return dx * dx + dy * dy;
+  }
   function d41HitPen(ev) {
     if (!diary || diary.mode === "pen") return null;
     var paper = document.getElementById("d41Paper");
     if (!paper) return null;
     var r = paper.getBoundingClientRect();
     var x = ev.clientX - r.left, y = ev.clientY - r.top - d41Top(), W = Math.max(1, r.width);
-    var hit = null;
+    var hit = null, HIT2 = 576;            /* v52: 반경 24px (예전 20px — 꼭짓점만 봤어요) */
     (diary.pen || []).forEach(function (s) {
-      if (hit) return;
+      if (hit || !s.p || s.p.length < 2) return;
       for (var i = 0; i < s.p.length; i += 2) {
         var dx = s.p[i] * W - x, dy = s.p[i + 1] * W - y;
-        if (dx * dx + dy * dy < 400) { hit = s.id; break; }
+        if (dx * dx + dy * dy < HIT2) { hit = s.id; return; }
+        /* v52: 꼭짓점 사이 «선분»도 검사 — 긴 획의 중간을 잡아도 잡혀요 */
+        if (i + 3 < s.p.length &&
+            d41SegDist2(x, y, s.p[i] * W, s.p[i + 1] * W, s.p[i + 2] * W, s.p[i + 3] * W) < HIT2) {
+          hit = s.id; return;
+        }
       }
     });
-    return hit;
+    if (hit) return hit;
+    /* v52: 이미 고른 그림은 «점선 테두리» 안쪽(pad 10)을 잡아 끌어도 옮겨져요 —
+       선 위가 아니어도 테두리 안이면 그 그림을 잡은 것으로 봅니다. */
+    var sel = d41SelPen();
+    if (sel && sel.p && sel.p.length >= 2) {
+      var pad = 10, minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+      for (var k = 0; k < sel.p.length; k += 2) {
+        minX = Math.min(minX, sel.p[k] * W); maxX = Math.max(maxX, sel.p[k] * W);
+        minY = Math.min(minY, sel.p[k + 1] * W); maxY = Math.max(maxY, sel.p[k + 1] * W);
+      }
+      if (x >= minX - pad && x <= maxX + pad && y >= minY - pad && y <= maxY + pad) return sel.id;
+    }
+    return null;
   }
   function d41StartPenMove(id, ev) {
     var s = (diary.pen || []).filter(function (x) { return x.id === id; })[0];
@@ -3744,15 +3784,24 @@
     d41PanelRefresh();
     var W = Math.max(1, paper.getBoundingClientRect().width);
     var sx = ev.clientX, sy = ev.clientY;
-    var base = s.p.slice(), mx = 0, my = 0;
+    var base = s.p.slice(), mx = 0, my = 0, raf = 0;
+    function paint() {
+      raf = 0;
+      if (!diary) return;
+      s.p = base.map(function (v, i) { return i % 2 ? v + my : v + mx; });
+      d41Paint();
+    }
+    function flush() { if (raf) { cancelAnimationFrame(raf); raf = 0; } paint(); }
     d41Track(ev, null, function (e) {
       mx = (e.clientX - sx) / W;
       my = (e.clientY - sy) / W;
-      s.p = base.map(function (v, i) { return i % 2 ? v + my : v + mx; });
-      d41Paint();
+      /* v52: 손가락이 올 때마다 곧바로 다시 그리지 않고 화면 주사율에 맞춰 한 번에 그려요 */
+      if (!raf) raf = requestAnimationFrame(paint);
     }, function () {
-      if (mx || my) { d41Sync(); d41HistPush(); d41AutoSave(); }
-    }, null);
+      flush();                            /* 마지막 손가락 자리까지 반영 */
+      d41Grow();                          /* 그림이 종이 밖으로 내려가면 종이도 늘려요 */
+      d41Sync(); d41HistPush(); d41AutoSave();
+    }, null, paper);
   }
   function d41PenSelPanel() {
     var h = '<div class="d41-prow"><span class="d41-pl">그림</span><div class="d41-pbtns">' +
