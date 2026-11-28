@@ -13,6 +13,7 @@
 7) 콘솔/페이지 오류 없음
 
     python3 tests/v52.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
+    python3 tests/touch_v52.py      # 진짜 터치(CDP)로 끌어 보는 점검 — 아이폰 스크롤 가로채기 재현
 """
 import functools, http.server, json, os, re, socketserver, sys, threading, time
 
