@@ -1,6 +1,6 @@
 """투로그 v54 확인 — 지출·정산 «그래프» 탭 + 카테고리 컬러 이모지.
 
-1) 버전: sw.js 캐시 twolog-v54 · APP_VERSION v54 · My 탭 「버전 v54」
+1) 버전: sw.js 캐시 twolog-v55 · APP_VERSION v55 · My 탭 「버전 v55」
 2) 탭 세 개 — 내역 | 달력 | 그래프 (그래프를 누르면 그래프 화면)
 3) 그래프 화면
    · 「{N}월 지출 그래프」 + 오른쪽 총 지출 · 아래 수입/잔액 요약
@@ -206,9 +206,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v54", 'const VERSION = "twolog-v54"' in sw,
+    check("sw.js 캐시 버전 twolog-v55", 'const VERSION = "twolog-v55"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v54", 'var APP_VERSION = "v54"' in app_js,
+    check("app.js 버전 상수 v55", 'var APP_VERSION = "v55"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v53 문자열이 남아 있지 않음",
           "twolog-v53" not in sw and 'APP_VERSION = "v53"' not in app_js)
@@ -216,7 +216,7 @@ with sync_playwright() as p:
     seed_expense(page)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v54」", ver.strip() == "버전 v54", ver)
+    check("My 탭 맨 위에 「버전 v55」", ver.strip() == "버전 v55", ver)
     tab(page, 2, 620)
     page.locator("#s-diary .lchip", has_text="우리 통장").first.click()
     page.wait_for_timeout(560)

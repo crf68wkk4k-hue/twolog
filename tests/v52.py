@@ -1,6 +1,6 @@
 """투로그 v52 확인 — 모눈 다이어리에서 «손으로 그린 그림»을 손가락으로 끌어 옮기는지.
 
-1) 버전: sw.js 캐시 twolog-v54 · APP_VERSION v54 · My 탭 「버전 v54」
+1) 버전: sw.js 캐시 twolog-v55 · APP_VERSION v55 · My 탭 「버전 v55」
 2) 긴 획의 «선분 가운데»를 잡아 끌기 — 꼭짓점이 아닌 자리를 잡아도 그림이 잡혀
    손가락이 움직인 거리만큼 정확히 옮겨지는지 (끄는 도중 · 손 뗀 뒤 · 저장 좌표)
 3) 이미 고른 그림의 «점선 테두리 안쪽»(선에서 먼 곳)을 잡아 끌기 — 테두리 안이면 잡혀
@@ -211,9 +211,9 @@ with sync_playwright() as p:
     # ==================================================================
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check('sw.js 캐시 버전 twolog-v54', 'const VERSION = "twolog-v54"' in sw,
+    check('sw.js 캐시 버전 twolog-v55', 'const VERSION = "twolog-v55"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v54", 'var APP_VERSION = "v54"' in app_js,
+    check("app.js 버전 상수 v55", 'var APP_VERSION = "v55"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v51 문자열이 남아 있지 않음",
           "twolog-v51" not in sw and 'APP_VERSION = "v51"' not in app_js)
@@ -225,7 +225,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v54」", ver.strip() == "버전 v54", ver)
+    check("My 탭 맨 위에 「버전 v55」", ver.strip() == "버전 v55", ver)
 
     # ==================================================================
     # 2. 다이어리를 열고 긴 획을 그려요 (ㄷ 자 — 위·오른·아래 세 선분)

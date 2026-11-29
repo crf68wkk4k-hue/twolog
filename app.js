@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v54";
+  var APP_VERSION = "v55";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -1513,7 +1513,9 @@
     return (first || m === 1 ? y + "년 " : "") + m + "월";
   }
 
-  /* 화면 아래 붙는 «고른 날» 패널 — 일정 제목은 얇은 글씨(v54), 두 줄까지만 보이고 그 안에서 스크롤 */
+  /* 화면 아래 붙는 «고른 날» 패널 — 일정 제목은 얇은 글씨(v54), 두 줄까지만 보이고 그 안에서 스크롤.
+     v55: 일정 줄 오른쪽의 「×」 삭제 버튼은 빼요(IMG_4783) — 줄을 누르면 그 일정의 수정 시트가
+     열립니다. 삭제는 한 달 보기 아래 일정 목록의 × 로 해요(그쪽 .daypanel 은 그대로). */
   function calDayPickHtml(sel) {
     var day = /^\d{4}-\d{2}-\d{2}$/.test(String(sel || "")) ? String(sel) : today;
     var sd = parse(day);
@@ -1537,8 +1539,7 @@
         '" aria-label="' + esc(e.title) + ' 일정 수정">' +
         '<span class="bar" style="background:' + evColor(e) + '"></span>' +
         '<span class="who">' + esc(w === "both" ? "함께" : (w === "me" ? S.couple.me : S.couple.you)) + "</span>" +
-        '<span class="t" title="' + esc(e.title) + '">' + esc(e.title) + "</span>" +
-        '<button type="button" class="x" data-act="delEvent" data-id="' + e.id + '" aria-label="삭제">' + IC.x + "</button></div>";
+        '<span class="t" title="' + esc(e.title) + '">' + esc(e.title) + "</span></div>";
     });
     h += "</div></div>";
     return h;

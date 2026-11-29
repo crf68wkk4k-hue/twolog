@@ -1,6 +1,6 @@
 """투로그 v51 확인 — 모눈 다이어리에서 글씨·사진 상자를 끌 때 손가락 자리에 붙어 움직이는지.
 
-1) 버전: sw.js 캐시 twolog-v54 · APP_VERSION v54 · My 탭 「버전 v54」
+1) 버전: sw.js 캐시 twolog-v55 · APP_VERSION v55 · My 탭 「버전 v55」
 2) 머리 높이(d41Top) 108px 확인 — 상자를 끄는 기준(자)이 종이(#d41Paper)가 아니라
    글·사진이 놓이는 칸(#d41Nodes)이어야 하는 이유(두 자가 108px 차이)
 3) 글 상자를 끌 때 «끄는 도중»(pointermove 직후 · pointerup 전) 상자의 화면 자리가
@@ -210,9 +210,9 @@ with sync_playwright() as p:
     # ==================================================================
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check('sw.js 캐시 버전 twolog-v54', 'const VERSION = "twolog-v54"' in sw,
+    check('sw.js 캐시 버전 twolog-v55', 'const VERSION = "twolog-v55"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v54", 'var APP_VERSION = "v54"' in app_js,
+    check("app.js 버전 상수 v55", 'var APP_VERSION = "v55"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v50 문자열이 남아 있지 않음",
           "twolog-v50" not in sw and 'APP_VERSION = "v50"' not in app_js)
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v54」", ver.strip() == "버전 v54", ver)
+    check("My 탭 맨 위에 「버전 v55」", ver.strip() == "버전 v55", ver)
 
     # ==================================================================
     # 2. 글 상자 끌기 — 끄는 도중에도 손가락 자리

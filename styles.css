@@ -2851,7 +2851,10 @@ html[data-mode="dark"] .cal-cont-btn.on{color:#F0A18C; background:rgba(217,107,8
 /* 연속 보기에서는 화면(#s-cal)이 세 칸(머리 · 스크롤 · 아래 패널)으로 나뉘어 꽉 찹니다.
    바깥 스크롤(#screens)은 잠가 두어 안쪽만 움직여요. */
 .screens.cal-lock{overflow-y:hidden}
-#s-cal.cal-cont{display:flex; flex-direction:column; height:100%; animation:none}
+/* v55: 연속 보기일 때만 세 칸으로 — .active 가 붙은 «지금 화면» 일 때만 display:flex 입니다.
+   (예전 「#s-cal.cal-cont」는 .screen{display:none} 보다 세서 노트·홈 탭으로 옮겨도 달력이 남아 있었어요) */
+#s-cal.cal-cont.active{display:flex; flex-direction:column; height:100%; animation:none}
+#s-cal.cal-cont:not(.active){display:none}
 #s-cal.cal-cont > .cal-top{flex:0 0 auto}
 
 .cal-scroll-wrap{position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
