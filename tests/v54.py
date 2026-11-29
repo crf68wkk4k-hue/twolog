@@ -414,7 +414,7 @@ with sync_playwright() as p:
     # 8. 다크 모드
     # ==================================================================
     page.evaluate("() => { document.documentElement.setAttribute('data-mode', 'dark'); }")
-    page.wait_for_timeout(360)
+    page.wait_for_timeout(4200)      # 안내(toast)가 사라진 뒤 다크 화면을 찍어요
     dk = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
       return { phone: g('.phone').backgroundColor, stick: g('#calScrollWrap .cal-week-stick').backgroundColor,
