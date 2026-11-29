@@ -1,6 +1,6 @@
-"""투로그 v53 확인 — 지출·정산 «그래프» 탭 + 카테고리 컬러 이모지.
+"""투로그 v54 확인 — 지출·정산 «그래프» 탭 + 카테고리 컬러 이모지.
 
-1) 버전: sw.js 캐시 twolog-v53 · APP_VERSION v53 · My 탭 「버전 v53」
+1) 버전: sw.js 캐시 twolog-v54 · APP_VERSION v54 · My 탭 「버전 v54」
 2) 탭 세 개 — 내역 | 달력 | 그래프 (그래프를 누르면 그래프 화면)
 3) 그래프 화면
    · 「{N}월 지출 그래프」 + 오른쪽 총 지출 · 아래 수입/잔액 요약
@@ -16,7 +16,7 @@
    내역 줄·그래프 배지·카테고리 카드 아이콘까지 같은 이모지
 7) 다크 모드 · 콘솔/페이지 오류 0건
 
-    python3 tests/v53.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
+    python3 tests/v54.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
 """
 import functools, http.server, os, re, socketserver, threading, time
 
@@ -206,17 +206,17 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v53", 'const VERSION = "twolog-v53"' in sw,
+    check("sw.js 캐시 버전 twolog-v54", 'const VERSION = "twolog-v54"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v53", 'var APP_VERSION = "v53"' in app_js,
+    check("app.js 버전 상수 v54", 'var APP_VERSION = "v54"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
-    check("예전 v52 문자열이 남아 있지 않음",
-          "twolog-v52" not in sw and 'APP_VERSION = "v52"' not in app_js)
+    check("예전 v53 문자열이 남아 있지 않음",
+          "twolog-v53" not in sw and 'APP_VERSION = "v53"' not in app_js)
 
     seed_expense(page)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v53」", ver.strip() == "버전 v53", ver)
+    check("My 탭 맨 위에 「버전 v54」", ver.strip() == "버전 v54", ver)
     tab(page, 2, 620)
     page.locator("#s-diary .lchip", has_text="우리 통장").first.click()
     page.wait_for_timeout(560)
@@ -289,7 +289,7 @@ with sync_playwright() as p:
           and "50%" in g1["cards"][0]["icoRound"], [(c["emo"], c["icoRound"]) for c in g1["cards"]])
     check("아래 + 입금하기 / - 지출하기 는 그래프 탭에서도 그대로",
           g1["acts"] == ["+입금하기", "-지출하기"], g1["acts"])
-    page.screenshot(path=os.path.join(SHOT, "expense-v53-graph.png"))
+    page.screenshot(path=os.path.join(SHOT, "expense-v54-graph.png"))
 
     # ==================================================================
     # 4. ‹ › 달 이동 — 그 달 기준으로 다시 계산 · 지출 없는 달은 빈 상태
@@ -315,7 +315,7 @@ with sync_playwright() as p:
           (g3["month"], g3["empty"], len(g3["slices"]), len(g3["cards"])))
     check("빈 달에서도 + 입금하기 / - 지출하기 는 남아 있음",
           g3["acts"] == ["+입금하기", "-지출하기"], g3["acts"])
-    page.screenshot(path=os.path.join(SHOT, "expense-v53-graph-empty.png"))
+    page.screenshot(path=os.path.join(SHOT, "expense-v54-graph-empty.png"))
     page.locator("#s-diary .exp-nav[data-act='expNext']").click()
     page.wait_for_timeout(400)
     page.locator("#s-diary .exp-nav[data-act='expNext']").click()
@@ -350,7 +350,7 @@ with sync_playwright() as p:
     check("«직접 입력» 은 그대로 + 아이콘", sh["more"] == "직접 입력", sh["more"])
     check("이모지 크기 21px · 컬러 이모지 글꼴",
           sh["emoSize"] == "21px" and "Emoji" in sh["emoFont"], (sh["emoSize"], sh["emoFont"]))
-    page.screenshot(path=os.path.join(SHOT, "expense-v53-cat-emoji-sheet.png"))
+    page.screenshot(path=os.path.join(SHOT, "expense-v54-cat-emoji-sheet.png"))
     page.locator("#sheet .exp-cat", has_text="카페").first.click()
     page.wait_for_timeout(200)
     page.locator("#sheet input[name='amount']").fill("20000")
@@ -402,7 +402,7 @@ with sync_playwright() as p:
     check("다크 모드 — 카드·배지가 어두운 배경으로, 조각 구분선도 배경색",
           dk["card"] != "rgb(245, 245, 247)" and dk["badge"] == "rgb(28, 28, 30)"
           and dk["slice"] == "rgb(17, 17, 17)" and dk["phone"] == "rgb(17, 17, 17)", dk)
-    page.screenshot(path=os.path.join(SHOT, "expense-v53-graph-dark.png"))
+    page.screenshot(path=os.path.join(SHOT, "expense-v54-graph-dark.png"))
     page.evaluate("() => { document.documentElement.removeAttribute('data-mode'); }")
     page.wait_for_timeout(200)
 
@@ -413,4 +413,4 @@ print("")
 if fails:
     print("FAILED %d — %s" % (len(fails), fails))
     raise SystemExit(1)
-print("ALL PASS — v53")
+print("ALL PASS — v54")

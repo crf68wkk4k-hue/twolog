@@ -1,6 +1,6 @@
 """투로그 v45 확인 — 지출·정산 가계부 개편 (함께 쓰는 돈 · 내역/달력 · 입금/지출 시트).
 
-1) 버전: sw.js 캐시 twolog-v53 · APP_VERSION v53 · My 탭 「버전 v53」
+1) 버전: sw.js 캐시 twolog-v54 · APP_VERSION v54 · My 탭 「버전 v54」
 2) 함께 쓰는 돈 카드 — 이번 달 총 입금 · 사용 금액 · 잔액 · 사용률 막대
    소영·준영 입금 두 칸 (함께 넣은 돈은 따로 한 줄)
 3) 내역 — 날짜 최신순 · 카테고리 아이콘 · 카테고리/메모/날짜/누가 · +입금 / -지출
@@ -194,9 +194,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v53", 'const VERSION = "twolog-v53"' in sw,
+    check("sw.js 캐시 버전 twolog-v54", 'const VERSION = "twolog-v54"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v53", 'var APP_VERSION = "v53"' in app_js,
+    check("app.js 버전 상수 v54", 'var APP_VERSION = "v54"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v44 문자열이 남아 있지 않음",
           "twolog-v44" not in sw and 'APP_VERSION = "v44"' not in app_js)
@@ -204,7 +204,7 @@ with sync_playwright() as p:
     seed_expense(page)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v53」", ver.strip() == "버전 v53", ver)
+    check("My 탭 맨 위에 「버전 v54」", ver.strip() == "버전 v54", ver)
     tab(page, 2, 620)
     page.locator("#s-diary .lchip", has_text="우리 통장").first.click()
     page.wait_for_timeout(560)
@@ -213,7 +213,7 @@ with sync_playwright() as p:
     # 2. 함께 쓰는 돈 · 소영/준영 입금 · 내역
     # ==================================================================
     s1 = stat(page)
-    check("달 머리 «11월» · 내역/달력/그래프 탭 (내역이 기본 · 그래프는 v53)",
+    check("달 머리 «11월» · 내역/달력/그래프 탭 (내역이 기본 · 그래프는 v54)",
           s1["month"] == "11월" and [t[0] for t in s1["tabs"]] == ["내역", "달력", "그래프"]
           and s1["tabs"][0][1] is True, (s1["month"], s1["tabs"]))
     check("함께 쓰는 돈 = 이번 달 총 입금 ₩2,000,000", s1["total"] == "₩2,000,000", s1["total"])
@@ -239,7 +239,7 @@ with sync_playwright() as p:
     check("입금 줄은 «소영 입금»·«준영 입금» 으로 보임",
           s1["rows"][5]["t"] == "소영 입금" and s1["rows"][4]["t"] == "준영 입금",
           [r["t"] for r in s1["rows"]])
-    check("모든 줄에 동그란 카테고리 이모지 (v53: 선 아이콘 → 컬러 이모지)", all(r["ic"] == 1 for r in s1["rows"]), [r["ic"] for r in s1["rows"]])
+    check("모든 줄에 동그란 카테고리 이모지 (v54: 선 아이콘 → 컬러 이모지)", all(r["ic"] == 1 for r in s1["rows"]), [r["ic"] for r in s1["rows"]])
     check("예전 항목(txType 없음)도 지출로 읽고 제목 그대로", s1["rows"][0]["t"] == "점심" and s1["rows"][0]["a"] == "-₩7,000",
           s1["rows"][0])
     page.screenshot(path=os.path.join(SHOT, "expense-v45-main.png"))

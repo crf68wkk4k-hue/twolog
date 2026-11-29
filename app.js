@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v53";
+  var APP_VERSION = "v54";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -1283,31 +1283,111 @@
   }
 
   function renderCal() {
-    var cur = S.ui.calMonth || today.slice(0, 7);
+    /* v54: 헤더의 달력 아이콘으로 켠 «연속 달력» 은 renderCalCont 가 그립니다 */
+    if (S.ui.calContinuous) { renderCalCont(); return; }
+    var cur = calYmSafe(S.ui.calMonth);
     var y = Number(cur.slice(0, 4)), m = Number(cur.slice(5, 7)) - 1;
-    var first = new Date(y, m, 1), startDow = first.getDay(), daysIn = new Date(y, m + 1, 0).getDate();
     var sel = S.ui.selDate || today;
-    var monthStart = cur + "-01", monthEnd = ymd(y, m, daysIn);
 
     var html = "";
     /* v20: 「🗓️ 캘린더」 제목 줄을 지우고, 그 자리에 그 달(11월)을 제목과 같은 크기로 왼쪽에 —
-       같은 줄 맨 오른쪽 끝에 돋보기. 달 이동은 「11월」 옆의 작은 화살표로 해요 */
+       같은 줄 맨 오른쪽 끝에 돋보기. 달 이동은 「11월」 옆의 작은 화살표로 해요.
+       v54: 돋보기 «왼쪽» 에 연속 달력 아이콘을 더했어요 */
+    html += calTopHtml(y, m, false);
+
+    html += '<div class="cal">';
+    html += calWeekHtml();
+    html += calMonthGridHtml(y, m);
+    html += "</div>";
+
+    /* v15: 달력 아래 생일 줄은 지웠어요 — 생일은 홈 D-day 시트에서 고쳐요 */
+
+    /* 선택한 날: 기간이 걸치는 일정 모두 */
+    var selEvents = S.events.filter(function (e) { return evCovers(e, sel); })
+      .sort(function (a, b) {
+        return evStart(a) < evStart(b) ? -1 : evStart(a) > evStart(b) ? 1 : (a.title < b.title ? -1 : 1);
+      });
+    var sd = parse(sel);
+    /* v21: 날짜를 누르면 그날의 «일정만» 깔끔하게 — v18에 넣었던 메모 카드·기록·사진 묶음은 지웠어요.
+       (기록은 노트/사진첩 탭에서, 사진은 사진첩에서 봐요) */
+    /* v20: 날짜 줄에는 「2026년 11월 17일」만 — 요일·공휴일 배지·개수는 지웠어요 */
+    html += '<div class="daypanel"><div class="daypanel-hd"><div class="d">' + sd.getFullYear() + "년 " + (sd.getMonth() + 1) + "월 " + sd.getDate() + "일</div></div>";
+    html += '<div class="daylist daytl">';
+    if (selEvents.length) {
+      selEvents.forEach(function (e) {
+        /* (프사) 이름 일정 — 한 줄로 나란히 (오른쪽은 삭제 × 하나만) */
+        /* v28: 줄을 누르면 그 일정의 수정 시트가 열려요 (오른쪽 × 만 삭제) */
+        html += '<div class="ev ev-tap" role="button" tabindex="0" data-act="editEvent" data-id="' + e.id +
+          '" aria-label="' + esc(e.title) + ' 일정 수정"><span class="bar" style="background:' + evColor(e) + '"></span>' +
+          whoRow(e) +
+          '<div class="t" title="' + esc(e.title) + '">' + esc(e.title) + "</div>" +
+          /* v21: 오른쪽의 작은 날짜·종일 표시는 지웠어요 — 색띠·이름·제목만 깔끔하게 */
+          '<button class="x" data-act="delEvent" data-id="' + e.id + '" aria-label="삭제">' + IC.x + "</button></div>";
+      });
+    } else {
+      html += '<div class="empty">이 날은 아직 일정이 없어요.</div>';
+    }
+    html += "</div>";
+    html += '<div style="padding:14px 0 0"><button class="ghost add-big" data-act="addEvent">' + IC.plus + " 일정 추가</button></div>";
+    html += "</div>";
+
+    html += '<div style="height:24px"></div>';
+
+    $("#s-cal").innerHTML = html;
+    /* v54: 한 달씩 보기로 돌아오면 연속 보기용 클래스를 떼요 */
+    var secCal = $("#s-cal");
+    if (secCal) secCal.classList.remove("cal-cont");
+    calLockShell();
+  }
+
+  /* =====================================================================
+     v54: 캘린더 «연속 달력» — 여러 달이 위아래로 이어지는 보기
+     ---------------------------------------------------------------------
+     헤더의 달력 아이콘(돋보기 «왼쪽»)을 누르면 한 달씩 넘기는 대신, 앞뒤 12개월이
+     끊기지 않고 이어져 스크롤됩니다(아이폰 캘린더의 연속 월간 보기, IMG_4779).
+     · 요일 줄은 스크롤 영역 맨 위에 붙어 있고(sticky), 달 이름은 그 달 첫 주 위에.
+     · 화면 위쪽에 걸친 달에 맞춰 헤더의 「11월」·연도가 따라 바뀝니다.
+     · 날짜를 누르면 지금처럼 고른 날이 되고, 화면 아래 붙는 얇은 패널에
+       그날 일정과 「+ 일정 추가」가 있어요(패널은 두 줄까지만 보이고 그 안에서 스크롤).
+     · 보기 상태는 S.ui.calContinuous 하나 — 서버로 올라가는 기록은 건드리지 않아요.
+     ===================================================================== */
+  var CAL_CONT = { ym: "", top: 0 };     /* v54: 연속 보기의 「지금 그린 달 · 보던 자리」 */
+  function calYmSafe(v) {
+    var s = String(v || "");
+    return /^\d{4}-\d{2}$/.test(s) ? s : today.slice(0, 7);
+  }
+
+  function calWeekHtml() {
+    return '<div class="cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>';
+  }
+
+  /* 헤더 한 줄 — 「11월」 + 작은 화살표 두 개 + (연속 달력 아이콘) + 돋보기.
+     연속 보기에서는 연도 칸을 늘 두고, 스크롤에 맞춰 보였다 숨겼다 합니다. */
+  function calTopHtml(y, m, cont) {
     var thisYear = Number(today.slice(0, 4));
     var monthTxt = (m + 1) + "월";
-    html += '<div class="cal-top">' +
+    return '<div class="cal-top">' +
       '<div class="cal-title" title="' + y + "년 " + (m + 1) + '월" aria-label="' + y + "년 " + (m + 1) + '월">' +
       '<span class="cal-month">' + monthTxt + "</span>" +
-      (y !== thisYear ? '<span class="cal-year">' + y + "</span>" : "") +
+      (cont || y !== thisYear ? '<span class="cal-year"' + (y === thisYear ? " hidden" : "") + ">" + y + "</span>" : "") +
       '<span class="cal-nav">' +
       '<button type="button" class="cal-arrow" data-act="calPrev" aria-label="이전 달">' + IC.left + "</button>" +
       '<button type="button" class="cal-arrow" data-act="calNext" aria-label="다음 달">' + IC.right + "</button>" +
       "</span></div>" +
+      '<div class="cal-acts">' +
+      '<button type="button" class="cal-cont-btn' + (cont ? " on" : "") + '" data-act="calScrollToggle"' +
+      ' aria-label="연속 달력 보기" aria-pressed="' + (cont ? "true" : "false") + '" title="연속 달력 보기">' + IC.cal + "</button>" +
       '<button type="button" class="cal-search" data-act="calSearch" aria-label="일정 검색" title="일정 검색">' + IC.search + "</button>" +
-      "</div>";
+      "</div></div>";
+  }
 
-    html += '<div class="cal">';
-
-    html += '<div class="cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>';
+  /* 한 달치 날짜 칸 — 단일 월간 보기와 연속 보기가 «같은» 함수로 그립니다.
+     (날짜 숫자·공휴일·오늘·고른 날, 일정 막대는 한 주에 두 줄까지 +「+N」,
+      여러 주에 걸친 일정은 첫 주에만 제목 — v23·v24·v28·v44 그대로) */
+  function calMonthGridHtml(y, m) {
+    var first = new Date(y, m, 1), startDow = first.getDay(), daysIn = new Date(y, m + 1, 0).getDate();
+    var sel = S.ui.selDate || today;
+    var monthStart = ymd(y, m, 1), monthEnd = ymd(y, m, daysIn);
 
     /* 날짜 칸을 7일씩 주 단위로 나눕니다 */
     var cells = [];
@@ -1327,7 +1407,7 @@
        v27: 한 칸에 일정이 여러 개면 막대 사이 빈틈 없이 딱 붙여 쌓습니다(LANE_H = 막대 16). */
     /* v28: 한 날에 보이는 일정 막대는 두 줄까지 — 세 개부터는 날짜 칸에 「+1」처럼 알려 줘요 */
     var LANE_H = 16, TOP_H = 32, ROW_MIN = 68, ROW_PAD = 12, MAX_LANE = 2;
-    html += '<div class="cal-grid">';
+    var html = '<div class="cal-grid">';
     for (var w = 0; w < cells.length / 7; w++) {
       var wk = cells.slice(w * 7, w * 7 + 7);
 
@@ -1409,42 +1489,163 @@
       }
       html += "</div>";
     }
-    html += "</div></div>";
+    html += "</div>";
+    return html;
+  }
 
-    /* v15: 달력 아래 생일 줄은 지웠어요 — 생일은 홈 D-day 시트에서 고쳐요 */
+  /* 연속 보기에 담을 달 — 지금 달 앞뒤 12개월(25달), 일정이 더 멀리 있으면 그 달까지 */
+  function calContMonths(curYm) {
+    var start = shiftYm(curYm, -12), end = shiftYm(curYm, 12);
+    (S.events || []).forEach(function (e) {
+      var s = String((e && e.date) || "").slice(0, 7);
+      var en = String((e && (e.endDate || e.date)) || "").slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(s) && s < start) start = s;
+      if (/^\d{4}-\d{2}$/.test(en) && en > end) end = en;
+    });
+    var out = [], ym = start;
+    while (ym <= end) { out.push(ym); ym = shiftYm(ym, 1); }
+    return out;
+  }
 
-    /* 선택한 날: 기간이 걸치는 일정 모두 */
-    var selEvents = S.events.filter(function (e) { return evCovers(e, sel); })
+  /* 달 이름 — 해가 바뀌는 1월과 맨 처음 달은 «2027년 1월» 처럼 연도를 붙여요 */
+  function calContMonthHead(ym, first) {
+    var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+    return (first || m === 1 ? y + "년 " : "") + m + "월";
+  }
+
+  /* 화면 아래 붙는 «고른 날» 패널 — 일정 제목은 얇은 글씨(v54), 두 줄까지만 보이고 그 안에서 스크롤 */
+  function calDayPickHtml(sel) {
+    var day = /^\d{4}-\d{2}-\d{2}$/.test(String(sel || "")) ? String(sel) : today;
+    var sd = parse(day);
+    var list = S.events.filter(function (e) { return evCovers(e, day); })
       .sort(function (a, b) {
         return evStart(a) < evStart(b) ? -1 : evStart(a) > evStart(b) ? 1 : (a.title < b.title ? -1 : 1);
       });
-    var sd = parse(sel);
-    /* v21: 날짜를 누르면 그날의 «일정만» 깔끔하게 — v18에 넣었던 메모 카드·기록·사진 묶음은 지웠어요.
-       (기록은 노트/사진첩 탭에서, 사진은 사진첩에서 봐요) */
-    /* v20: 날짜 줄에는 「2026년 11월 17일」만 — 요일·공휴일 배지·개수는 지웠어요 */
-    html += '<div class="daypanel"><div class="daypanel-hd"><div class="d">' + sd.getFullYear() + "년 " + (sd.getMonth() + 1) + "월 " + sd.getDate() + "일</div></div>";
-    html += '<div class="daylist daytl">';
-    if (selEvents.length) {
-      selEvents.forEach(function (e) {
-        /* (프사) 이름 일정 — 한 줄로 나란히 (오른쪽은 삭제 × 하나만) */
-        /* v28: 줄을 누르면 그 일정의 수정 시트가 열려요 (오른쪽 × 만 삭제) */
-        html += '<div class="ev ev-tap" role="button" tabindex="0" data-act="editEvent" data-id="' + e.id +
-          '" aria-label="' + esc(e.title) + ' 일정 수정"><span class="bar" style="background:' + evColor(e) + '"></span>' +
-          whoRow(e) +
-          '<div class="t" title="' + esc(e.title) + '">' + esc(e.title) + "</div>" +
-          /* v21: 오른쪽의 작은 날짜·종일 표시는 지웠어요 — 색띠·이름·제목만 깔끔하게 */
-          '<button class="x" data-act="delEvent" data-id="' + e.id + '" aria-label="삭제">' + IC.x + "</button></div>";
-      });
-    } else {
-      html += '<div class="empty">이 날은 아직 일정이 없어요.</div>';
+    var h = '<div class="cal-daypick" id="calDayPick">' +
+      '<div class="cdp-hd"><div class="cdp-date"><b>' + (sd.getMonth() + 1) + "월 " + sd.getDate() + "일</b>" +
+      "<em>" + DOW_FULL[sd.getDay()] + "</em>" +
+      /* 두 줄을 넘는 일정은 패널 안에서 스크롤 — 몇 개가 더 있는지 알려 줌 */
+      (list.length > 2 ? '<i class="cdp-more">외 ' + (list.length - 2) + "개</i>" : "") +
+      "</div>" +
+      '<button type="button" class="cdp-add" data-act="addEvent" data-date="' + day + '">' + IC.plus + " 일정 추가</button>" +
+      "</div>";
+    h += '<div class="cdp-list">';
+    if (!list.length) h += '<div class="cdp-empty">이 날은 아직 일정이 없어요.</div>';
+    list.forEach(function (e) {
+      var w = evWho(e);
+      h += '<div class="cdp-ev" role="button" tabindex="0" data-act="editEvent" data-id="' + e.id +
+        '" aria-label="' + esc(e.title) + ' 일정 수정">' +
+        '<span class="bar" style="background:' + evColor(e) + '"></span>' +
+        '<span class="who">' + esc(w === "both" ? "함께" : (w === "me" ? S.couple.me : S.couple.you)) + "</span>" +
+        '<span class="t" title="' + esc(e.title) + '">' + esc(e.title) + "</span>" +
+        '<button type="button" class="x" data-act="delEvent" data-id="' + e.id + '" aria-label="삭제">' + IC.x + "</button></div>";
+    });
+    h += "</div></div>";
+    return h;
+  }
+
+  /* 연속 보기 그리기 */
+  function renderCalCont() {
+    var cur = calYmSafe(S.ui.calMonth);
+    var y = Number(cur.slice(0, 4)), m = Number(cur.slice(5, 7)) - 1;
+    var sel = S.ui.selDate || today;
+    var months = calContMonths(cur);
+    var html = calTopHtml(y, m, true);
+    html += '<div class="cal-scroll-wrap" id="calScrollWrap">';
+    /* v39 사진 달력처럼 요일 줄은 스크롤 위에 붙여 둡니다 */
+    html += '<div class="cal-week cal-week-stick" aria-hidden="true"><span>일</span><span>월</span><span>화</span>' +
+      "<span>수</span><span>목</span><span>금</span><span>토</span></div>";
+    months.forEach(function (ym, idx) {
+      var yy = Number(ym.slice(0, 4)), mm = Number(ym.slice(5, 7)) - 1;
+      html += '<section class="cal-m" data-ym="' + ym + '" data-y="' + yy + '" data-m="' + (mm + 1) + '">' +
+        '<div class="cal-m-hd">' + calContMonthHead(ym, idx === 0) + "</div>" +
+        calMonthGridHtml(yy, mm) + "</section>";
+    });
+    html += "</div>";
+    html += calDayPickHtml(sel);
+    var sec = $("#s-cal");
+    if (!sec) return;
+    sec.innerHTML = html;
+    sec.classList.add("cal-cont");
+    calLockShell();
+    calContBind(cur);
+  }
+
+  /* 연속 보기에서는 바깥(#screens)이 아니라 스크롤 영역이 스크롤되도록 잠가 둡니다 */
+  function calLockShell() {
+    var scr = document.getElementById("screens");
+    if (!scr) return;
+    var on = current === "cal" && !!(S && S.ui && S.ui.calContinuous);
+    scr.classList.toggle("cal-lock", on);
+  }
+
+  /* 지금 보이는 달 → 헤더의 「11월」·연도 */
+  function calTopLabel(y, m) {
+    var t = document.querySelector("#s-cal .cal-month");
+    if (t) t.textContent = m + "월";
+    var yr = document.querySelector("#s-cal .cal-year");
+    if (yr) {
+      if (y !== Number(today.slice(0, 4))) { yr.textContent = y; yr.hidden = false; }
+      else { yr.textContent = ""; yr.hidden = true; }
     }
-    html += "</div>";
-    html += '<div style="padding:14px 0 0"><button class="ghost add-big" data-act="addEvent">' + IC.plus + " 일정 추가</button></div>";
-    html += "</div>";
+    var title = document.querySelector("#s-cal .cal-title");
+    if (title) {
+      title.setAttribute("title", y + "년 " + m + "월");
+      title.setAttribute("aria-label", y + "년 " + m + "월");
+    }
+  }
 
-    html += '<div style="height:24px"></div>';
+  /* 화면 위쪽에 걸친 달 찾기 — 요일 줄 높이만큼은 가려져 있으니 빼고 봅니다 */
+  function calContTopLabel(wrap, weekH) {
+    var secs = wrap.querySelectorAll(".cal-m");
+    if (!secs.length) return;
+    var top = wrap.scrollTop + 1, hit = secs[0];
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i].offsetTop - weekH <= top) hit = secs[i]; else break;
+    }
+    /* 맨 아래까지 내려오면 마지막 달이 화면 위쪽에 걸치므로 그 달로 */
+    if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 2) hit = secs[secs.length - 1];
+    var ym = hit.getAttribute("data-ym");
+    wrap.setAttribute("data-topym", ym);
+    CAL_CONT.ym = ym;
+    CAL_CONT.top = wrap.scrollTop;
+    /* 화살표는 «지금 보이는 달» 기준으로 움직이도록 (저장은 다음 save 때 함께) */
+    if (S.ui.calMonth !== ym) S.ui.calMonth = ym;
+    calTopLabel(Number(hit.getAttribute("data-y")), Number(hit.getAttribute("data-m")));
+  }
 
-    $("#s-cal").innerHTML = html;
+  /* 그리기 직후: 처음 열면 지금 달 위치로, 다시 그리면 보던 자리 그대로 */
+  function calContBind(cur) {
+    var wrap = document.getElementById("calScrollWrap");
+    if (!wrap) return;
+    var secs = wrap.querySelectorAll(".cal-m");
+    if (!secs.length) return;
+    var weekH = (wrap.querySelector(".cal-week-stick") || { offsetHeight: 24 }).offsetHeight;
+    var target = null;
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i].getAttribute("data-ym") === cur) { target = secs[i]; break; }
+    }
+    var same = CAL_CONT.ym === cur;
+    if (same) wrap.scrollTop = CAL_CONT.top;
+    else wrap.scrollTop = Math.max(0, (target ? target.offsetTop : 0) - weekH);
+    calContTopLabel(wrap, weekH);
+    CAL_CONT.top = wrap.scrollTop;
+    var tick = false;
+    wrap.addEventListener("scroll", function () {
+      if (tick) return;
+      tick = true;
+      requestAnimationFrame(function () { tick = false; calContTopLabel(wrap, weekH); });
+    }, { passive: true });
+  }
+
+  /* 날짜를 골랐을 때 — 다시 그리지 않고 고른 표시와 아래 패널만 바꿔요(스크롤 자리 유지) */
+  function calContPick(ds) {
+    var wrap = document.getElementById("calScrollWrap");
+    var pick = document.getElementById("calDayPick");
+    if (!wrap || !pick) { renderCal(); return; }
+    var days = wrap.querySelectorAll(".day[data-date]");
+    for (var i = 0; i < days.length; i++) days[i].classList.toggle("sel", days[i].getAttribute("data-date") === ds);
+    pick.outerHTML = calDayPickHtml(ds);
   }
 
   /* ------------------------------------------------------------------ note */
@@ -4313,12 +4514,14 @@
         '<button type="button" class="exp-budget-btn" data-act="expBudget" data-list="' + cid + '">' +
           (budget > 0 ? "고치기" : "예산 정하기") + "</button></div>" +
       "</div>";
-    /* 소영 · 준영 입금 */
-    h += '<div class="exp-people">' +
-      '<div class="exp-p"><span class="k">' + esc(S.couple.me) + ' 입금</span><span class="v">' + expWon(st.me) + "</span></div>" +
-      '<div class="exp-p"><span class="k">' + esc(S.couple.you) + ' 입금</span><span class="v">' + expWon(st.you) + "</span></div>" +
-      "</div>" +
-      (st.both > 0 ? '<div class="exp-both">함께 넣은 돈 <b>' + expWon(st.both) + "</b></div>" : "");
+    /* 소영 · 준영 입금 — v54: 달력 탭에서는 지워 달력이 바로 이어지게(내역 탭에는 그대로) */
+    if (view === "list") {
+      h += '<div class="exp-people">' +
+        '<div class="exp-p"><span class="k">' + esc(S.couple.me) + ' 입금</span><span class="v">' + expWon(st.me) + "</span></div>" +
+        '<div class="exp-p"><span class="k">' + esc(S.couple.you) + ' 입금</span><span class="v">' + expWon(st.you) + "</span></div>" +
+        "</div>" +
+        (st.both > 0 ? '<div class="exp-both">함께 넣은 돈 <b>' + expWon(st.both) + "</b></div>" : "");
+    }
     }
     /* 내역 / 달력 */
     if (view === "cal") {
@@ -7275,6 +7478,8 @@
       var el = $("#s-" + k);
       if (el) el.classList.toggle("active", k === name);
     });
+    /* v54: 연속 달력은 화면 안쪽 영역이 스크롤되므로 바깥 스크롤을 잠가요 */
+    calLockShell();
   }
   function renderAll() {
     if (S.auth && S.auth.out) {
@@ -7393,7 +7598,22 @@
 
     if (act === "calPrev" || act === "calNext") { calMove(act === "calNext" ? 1 : -1); return; }
 
-    if (act === "pickDay") { S.ui.selDate = el.getAttribute("data-date"); save(); renderCal(); return; }
+    /* v54: 돋보기 왼쪽의 달력 아이콘 — 연속 달력 보기 ↔ 한 달씩 보기 */
+    if (act === "calScrollToggle") {
+      S.ui.calContinuous = !S.ui.calContinuous;
+      CAL_CONT.ym = ""; CAL_CONT.top = 0;
+      save(); renderCal();
+      toast(S.ui.calContinuous ? "연속 달력 — 위아래로 넘겨 보세요" : "한 달씩 보는 달력으로 돌아왔어요");
+      return;
+    }
+
+    if (act === "pickDay") {
+      var pds = el.getAttribute("data-date");
+      S.ui.selDate = pds; save();
+      /* v54: 연속 보기에서는 다시 그리지 않아 보던 자리가 그대로 */
+      if (S.ui.calContinuous) { calContPick(pds); return; }
+      renderCal(); return;
+    }
 
     /* v45: 지출·정산 — 달 넘기기 · 내역/달력 · 날짜 고르기 · 예산 · 시트 안 고르기 */
     if (act === "expPrev" || act === "expNext") {
@@ -8824,6 +9044,8 @@
     var t = ev.changedTouches[0];
     var dx = t.clientX - calSwipe.x, dy = t.clientY - calSwipe.y;
     calSwipe = null;
+    /* v54: 연속 달력에서는 달이 이미 이어져 있어, 옆으로 밀어 달을 넘기지 않아요 */
+    if (S.ui && S.ui.calContinuous) return;
     /* 가로로 32px 넘게, 세로 움직임보다 조금만 크게 밀어도 넘어가요 — 그냥 누른 날짜는 그대로 선택 */
     if (Math.abs(dx) < 32 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
     calSwiped = true;
