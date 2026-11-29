@@ -2768,3 +2768,67 @@ html[data-mode="dark"] .exp-seg button.on[data-tx="deposit"]{color:#7FC8A2}
 .exp-catadd{border-radius:8px !important}
 .exp-who{border-radius:999px !important}
 #sheet .exp-datein,#sheet .exp-memoin{border-radius:0 !important}
+
+/* ==========================================================================
+   v53 — 지출·정산: 카테고리 «컬러 이모지» + 월별 지출 그래프
+   ========================================================================== */
+/* 카테고리 이모지 — 시트 타일 · 내역 줄 · 그래프 배지 · 카테고리 카드가 같은 모양 */
+.exp-emo{display:block; font-size:19px; line-height:1; text-align:center;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","EmojiOne Color",sans-serif;
+  font-variant-emoji:emoji}
+.exp-ic .exp-emo{font-size:19px}
+.exp-cat .ic .exp-emo{font-size:21px}
+.exp-cat.on .ic .exp-emo{transform:scale(1.02)}
+
+/* --- 머리: 내역 | 달력 | 그래프 가 세 칸이라 조금 좁게 --- */
+.exp-tab{padding:0 9px}
+
+/* --- 그래프 --- */
+.exp-graph{margin-top:18px}
+.exp-graph-hd{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+.exp-graph-hd > b{font-size:14px; font-weight:700; letter-spacing:-.02em; color:var(--ink)}
+.exp-graph-total{font-size:11px; font-weight:600; color:var(--ink-3); letter-spacing:-.01em; white-space:nowrap}
+.exp-graph-total b{margin-left:3px; font-size:12.5px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.exp-graph-empty{padding:46px 0 50px; text-align:center; font-size:12.5px; color:var(--ink-3); letter-spacing:-.01em}
+.exp-graph-sum{margin-top:5px; font-size:11px; font-weight:600; color:var(--ink-3); letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums}
+.exp-graph-sum b{font-size:11.5px; font-weight:700; color:var(--ink-2)}
+.exp-graph-sum b.over{color:#C25C45}
+.exp-graph-sum .dot{margin:0 6px; color:var(--ink-3)}
+html[data-mode="dark"] .exp-graph-sum b.over{color:#E08C74}
+.exp-pie-wrap{position:relative; margin:2px 0 0}
+.exp-pie{display:block; width:100%; height:auto}
+.exp-pie-slice{stroke:var(--bg); stroke-width:1.4}
+.exp-pie-line{stroke:var(--line); stroke-width:1; stroke-linecap:round}
+.exp-pie-badge{position:absolute; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50% !important;
+  background:var(--surface); border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+  box-shadow:0 1px 3px rgba(28,28,30,.12); pointer-events:none}
+.exp-pie-badge .exp-emo{font-size:16px}
+html[data-mode="dark"] .exp-pie-badge{background:#1C1C1E; border-color:#2C2C2E; box-shadow:none}
+.exp-pie-legend{display:flex; justify-content:flex-end; gap:5px; margin-top:0}
+.exp-pill{height:19px; padding:0 8px; border-radius:999px !important; display:inline-flex; align-items:center;
+  font-size:9.5px; font-weight:700; letter-spacing:-.01em; color:#FFFFFF; white-space:nowrap}
+.exp-pill.up{background:#E0725B}
+.exp-pill.down{background:#6E85C4}
+html[data-mode="dark"] .exp-pill.up{background:#C25F4A}
+html[data-mode="dark"] .exp-pill.down{background:#5B6FA6}
+
+/* --- 카테고리별 카드 (금액 큰 순) --- */
+.exp-catcards{display:flex; flex-direction:column; gap:6px; margin-top:12px}
+.exp-cat-card{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px !important;
+  background:var(--surface-2)}
+.exp-cat-ico{width:34px; height:34px; flex:0 0 34px; border-radius:50% !important;
+  display:flex; align-items:center; justify-content:center}
+.exp-cat-ico .exp-emo{font-size:18px}
+.exp-cat-info{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px}
+.exp-cat-nm{font-size:13px; font-weight:700; letter-spacing:-.02em; color:var(--ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.exp-cat-share{font-size:10.5px; font-weight:600; color:var(--ink-3); letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums}
+.exp-cat-amt-wrap{flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:1px}
+.exp-cat-amt{font-size:13.5px; font-weight:700; letter-spacing:-.025em; color:var(--ink); font-variant-numeric:tabular-nums}
+.exp-cat-amt.up{color:#C25C45}
+.exp-cat-amt.down{color:#4E6E9E}
+.exp-cat-prev{font-size:10px; font-weight:600; color:var(--ink-3); letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+html[data-mode="dark"] .exp-cat-amt.up{color:#E08C74}
+html[data-mode="dark"] .exp-cat-amt.down{color:#8FB0DC}

@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v52";
+  var APP_VERSION = "v53";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -3969,30 +3969,24 @@
      ========================================================================== */
   var EXP_CATS = ["식비", "카페", "생활용품", "데이트", "교통", "주거",
                   "쇼핑", "여행", "건강", "통신", "공과금", "기타"];
-  /* 동그란 라인 아이콘 — 24×24, stroke 만 (색은 currentColor) */
-  var EXP_IC = {
-    "식비": '<path d="M8 3.6v6.1"/><path d="M5.9 3.6v3.1a2.1 2.1 0 0 0 4.2 0V3.6"/><path d="M8 9.7v10.7"/><path d="M16.6 20.4V3.6c-1.9.9-3.1 2.8-3.1 5.3 0 1.9 1 3.1 3.1 3.4"/>',
-    "카페": '<path d="M5 7.4h11v6.6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 8.8h1.5a2.4 2.4 0 0 1 0 4.8H16"/><path d="M4.4 20.6h12.2"/>',
-    "생활용품": '<path d="M9.6 3.6h4.8v2.2H9.6z"/><path d="M10.2 5.8v1.5l-1.4 1.5a2 2 0 0 0-.5 1.3v9.4a1.5 1.5 0 0 0 1.5 1.5h4.4a1.5 1.5 0 0 0 1.5-1.5v-9.4a2 2 0 0 0-.5-1.3l-1.4-1.5V5.8"/><path d="M8.3 12.6h7.4"/>',
-    "데이트": '<path d="M12 20.3c-1.6-1-7.4-4.7-7.4-9.3A4.3 4.3 0 0 1 12 7.8a4.3 4.3 0 0 1 7.4 3.2c0 4.6-5.8 8.3-7.4 9.3z"/>',
-    "교통": '<rect x="4.6" y="3.6" width="14.8" height="14"/><path d="M4.6 11h14.8"/><path d="M7 17.6v2.9M17 17.6v2.9"/><path d="M7.9 14.1h.1M16 14.1h.1"/>',
-    "주거": '<path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4h-3.7v-5.6H9.1v5.6H5.4A1.4 1.4 0 0 1 4 19z"/>',
-    "쇼핑": '<path d="M5.2 8.5h13.6l-1.1 10.4a2 2 0 0 1-2 1.6H8.3a2 2 0 0 1-2-1.6z"/><path d="M8.9 8.5V7a3.1 3.1 0 0 1 6.2 0v1.5"/>',
-    "여행": '<rect x="3.6" y="7.2" width="16.8" height="11.6"/><path d="M9 7.2V5.3a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 5.3v1.9"/><path d="M3.6 12.4h16.8"/>',
-    "건강": '<path d="M3.5 12.6h4.1l2.2-5.5 4 10.6 2-5.1h4.7"/>',
-    "통신": '<path d="M4 9.1a12 12 0 0 1 16 0"/><path d="M7 12.3a7.6 7.6 0 0 1 10 0"/><path d="M9.8 15.4a3.6 3.6 0 0 1 4.4 0"/><path d="M11.9 18.5h.2"/>',
-    "공과금": '<path d="M13.3 3.4 6 13.3h5l-1.2 7.3 7.3-9.9h-5.1z"/>',
-    "기타": '<path d="M6 12h.1M12 12h.1M18 12h.1"/>'
+  /* v53: 카테고리마다 «맞는 컬러 이모지» — 시트 타일·내역 줄·그래프 배지·카테고리 카드가 모두 같은 이모지를 써요.
+     직접 입력한 카테고리는 기본 📌, 입금은 💵 */
+  var EXP_EMO = {
+    "식비": "🍽️", "카페": "☕", "생활용품": "🧴", "데이트": "❤️", "교통": "🚌", "주거": "🏠",
+    "쇼핑": "🛍️", "여행": "✈️", "건강": "💊", "통신": "📱", "공과금": "💡", "기타": "📌"
   };
-  var EXP_IC_IN = '<rect x="3.6" y="6.2" width="16.8" height="11.6"/><circle cx="12" cy="12" r="2.6"/><path d="M6.8 9.2v.1M17.2 14.7v.1"/>';
-  function expIconSvg(cat, tx) {
-    if (tx === "deposit") return svg(EXP_IC_IN, 19);
-    return svg(EXP_IC[cat] || EXP_IC["기타"], 19);
+  var EXP_EMO_IN = "💵", EXP_EMO_ETC = "📌";
+  function expEmo(cat) { return EXP_EMO[String(cat || "").trim()] || EXP_EMO_ETC; }
+  function expIconHtml(cat, tx) {
+    return '<span class="exp-emo" aria-hidden="true">' + (tx === "deposit" ? EXP_EMO_IN : expEmo(cat)) + "</span>";
   }
   /* 화면 상태(이 기기에서만) — 카테고리별로 고른 달·보기·날짜 */
   var EXP_MONTH = {}, EXP_VIEW = {}, EXP_DAY = {};
   function expMon(cid) { return EXP_MONTH[cid] || today.slice(0, 7); }
-  function expViewOf(cid) { return EXP_VIEW[cid] === "cal" ? "cal" : "list"; }
+  function expViewOf(cid) {
+    var v = EXP_VIEW[cid];
+    return v === "cal" || v === "graph" ? v : "list";
+  }
   function expMonthTxt(ym) { return Number(String(ym).slice(5, 7)) + "월"; }
   function expWon(n) { return "₩" + won(Math.abs(Math.round(Number(n) || 0))); }
   /* 달력 칸용 짧은 금액 — 4.5만 / 67.8만 / 8,900 */
@@ -4087,7 +4081,7 @@
     sub.push(expDateTxt(expDateOf(it)));
     if (tx !== "deposit") sub.push(expWhoName(it));
     return '<div class="exp-row" data-list="' + c.id + '" data-id="' + it.id + '">' +
-      '<span class="exp-ic' + (tx === "deposit" ? " in" : "") + '">' + expIconSvg(expCatOf(it), tx) + "</span>" +
+      '<span class="exp-ic' + (tx === "deposit" ? " in" : "") + '">' + expIconHtml(expCatOf(it), tx) + "</span>" +
       '<button type="button" class="exp-row-b" data-act="editListItem" data-list="' + c.id + '" data-id="' + it.id + '">' +
         '<span class="exp-row-t">' + esc(expRowTitle(it)) + "</span>" +
         '<span class="exp-row-s">' + esc(sub.join(" · ")) + "</span>" +
@@ -4151,6 +4145,137 @@
     rows.forEach(function (it) { h += expRowHtml(c, it); });
     return h + "</div>";
   }
+  /* --------------------------------------------------------------------------
+     v53 — 지출 그래프: 그 달 지출을 카테고리별로 합산해 «자동으로» 파이 그래프
+       · 내역 | 달력 | 그래프 세 번째 탭, ‹ › 로 달을 넘기면 그 달 기준으로 바로 다시 계산
+       · 파이 조각 색은 카테고리마다 정해진 뮤트 파스텔(같은 카테고리는 어느 달이든 같은 색)
+       · 비중이 큰 조각(20도 이상, 최대 4개)은 바깥에 얇은 선 + 동그란 이모지 배지
+       · 아래 카드: 금액 큰 순서, 이번 달 금액(늘었으면 레드 / 줄었으면 블루) + «지난달 | …»
+     -------------------------------------------------------------------------- */
+  var EXP_PIE_COLORS = ["#F4D35E", "#F7E8A4", "#B59E7A", "#E6E8EC",
+                        "#A3C4BC", "#D8B4E2", "#F2A68D", "#9FB6D4"];
+  function expCatColor(cat) {
+    var i = EXP_CATS.indexOf(String(cat || "").trim());
+    if (i < 0) {
+      var h = 0, t = String(cat || "");
+      for (var k = 0; k < t.length; k++) h = (h * 31 + t.charCodeAt(k)) % 997;
+      i = EXP_CATS.length + h;
+    }
+    return EXP_PIE_COLORS[i % EXP_PIE_COLORS.length];
+  }
+  /* 달 더하기/빼기 — 2026-01 에서 -1 이면 2025-12 */
+  function expYmShift(ym, d) {
+    var y = Number(String(ym).slice(0, 4)), m = Number(String(ym).slice(5, 7)) + d;
+    while (m < 1) { m += 12; y--; }
+    while (m > 12) { m -= 12; y++; }
+    return y + "-" + pad(m);
+  }
+  /* 그 달 지출만 카테고리별로 합산 — 금액 내림차순 */
+  function expCatSums(c, ym) {
+    var map = {}, order = [];
+    expMonthList(c, ym).forEach(function (it) {
+      if (expTxOf(it) === "deposit") return;
+      var amt = Math.abs(Math.round(Number(it.amount) || 0));
+      if (!amt) return;
+      var k = expCatOf(it);
+      if (!map[k]) { map[k] = 0; order.push(k); }
+      map[k] += amt;
+    });
+    return order.map(function (k) { return { cat: k, sum: map[k] }; })
+      .sort(function (a, b) { return b.sum - a.sum || (a.cat < b.cat ? -1 : 1); });
+  }
+  function expSumOf(list) {
+    var t = 0;
+    list.forEach(function (s) { t += s.sum; });
+    return t;
+  }
+  function expPolar(cx, cy, r, deg) {
+    var rad = deg * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+  function expN1(v) { return Math.round(v * 10) / 10; }
+  /* 파이 + 바깥 이모지 콜아웃 (SVG 340×268 · 배지는 HTML 로 그 위에) */
+  function expPieHtml(sums, total, ym) {
+    var CX = 170, CY = 134, R = 84, R2 = 116;
+    var acc = -90, slices = [];
+    sums.forEach(function (s) {
+      var a0 = acc, a1 = acc + (s.sum / total) * 360;
+      acc = a1;
+      slices.push({ cat: s.cat, sum: s.sum, a0: a0, a1: a1, mid: (a0 + a1) / 2, color: expCatColor(s.cat) });
+    });
+    var inner = "";
+    if (slices.length === 1) {
+      inner += '<circle class="exp-pie-slice" data-cat="' + esc(slices[0].cat) + '" cx="' + CX + '" cy="' + CY +
+        '" r="' + R + '" fill="' + slices[0].color + '"/>';
+    } else {
+      slices.forEach(function (s) {
+        var p0 = expPolar(CX, CY, R, s.a0), p1 = expPolar(CX, CY, R, s.a1);
+        var large = (s.a1 - s.a0) > 180 ? 1 : 0;
+        inner += '<path class="exp-pie-slice" data-cat="' + esc(s.cat) + '" fill="' + s.color + '" d="M' +
+          expN1(p0[0]) + " " + expN1(p0[1]) + "A" + R + " " + R + " 0 " + large + " 1 " +
+          expN1(p1[0]) + " " + expN1(p1[1]) + "L" + CX + " " + CY + "Z" + '"/>';
+      });
+    }
+    /* 바깥 콜아웃 — 20도 넘는 조각 중 큰 것부터 최대 4개 */
+    var tops = slices.filter(function (s) { return (s.a1 - s.a0) >= 20; }).slice(0, 4);
+    var MIN = 34, minA = -84, maxA = 264;
+    var angs = tops.map(function (s) { return Math.max(minA, Math.min(maxA, s.mid)); });
+    for (var i = 1; i < angs.length; i++) {
+      if (angs[i] - angs[i - 1] < MIN) angs[i] = angs[i - 1] + MIN;
+    }
+    for (var j = angs.length - 1; j >= 0; j--) {
+      if (angs[j] > maxA) angs[j] = maxA - (angs.length - 1 - j) * MIN;
+    }
+    var lines = "", badges = "";
+    tops.forEach(function (s, idx) {
+      var a = angs[idx];
+      var a1p = expPolar(CX, CY, R + 3, a), a2p = expPolar(CX, CY, R2 - 16, a), bp = expPolar(CX, CY, R2, a);
+      lines += '<line class="exp-pie-line" x1="' + expN1(a1p[0]) + '" y1="' + expN1(a1p[1]) +
+        '" x2="' + expN1(a2p[0]) + '" y2="' + expN1(a2p[1]) + '"/>';
+      badges += '<span class="exp-pie-badge" data-cat="' + esc(s.cat) + '" style="left:' +
+        expN1(bp[0] / 340 * 100) + "%;top:" + expN1(bp[1] / 268 * 100) + '%">' +
+        expIconHtml(s.cat, "expense") + "</span>";
+    });
+    var label = expMonthTxt(ym) + " 지출 그래프 — " + sums.map(function (s) {
+      return s.cat + " " + Math.round(s.sum / total * 100) + "%";
+    }).join(", ");
+    return '<div class="exp-pie-wrap">' +
+      '<svg class="exp-pie" viewBox="0 0 340 268" role="img" aria-label="' + esc(label) + '">' +
+      inner + lines + "</svg>" + badges + "</div>";
+  }
+  function expGraphHtml(c, ym, st) {
+    var sums = expCatSums(c, ym), total = expSumOf(sums);
+    var prevMap = {};
+    expCatSums(c, expYmShift(ym, -1)).forEach(function (s) { prevMap[s.cat] = s.sum; });
+    st = st || expStats(c, ym);
+    var left = st.dep - st.spent;
+    var h = '<div class="exp-graph">' +
+      '<div class="exp-graph-hd"><b>' + expMonthTxt(ym) + ' 지출 그래프</b>' +
+      '<span class="exp-graph-total">지출 <b>' + expWon(total) + "</b></span></div>" +
+      '<div class="exp-graph-sum">수입 <b>' + expWon(st.dep) + '</b><span class="dot">·</span>' +
+        (left >= 0 ? "잔액 " : "초과 ") + '<b' + (left < 0 ? ' class="over"' : '') + '>' + expWon(left) + "</b></div>";
+    if (!total) {
+      h += '<div class="exp-graph-empty">' + expMonthTxt(ym) + "에는 아직 지출 내역이 없어요</div></div>";
+      return h;
+    }
+    h += expPieHtml(sums, total, ym);
+    h += '<div class="exp-pie-legend">' +
+      '<span class="exp-pill up">지난달 대비 증가</span>' +
+      '<span class="exp-pill down">지난달 대비 감소</span></div>';
+    h += '<div class="exp-catcards">';
+    sums.forEach(function (s) {
+      var prev = prevMap[s.cat] || 0;
+      var dir = !prev || s.sum === prev ? "" : (s.sum > prev ? "up" : "down");
+      var share = Math.round(s.sum / total * 100);
+      h += '<div class="exp-cat-card" data-cat="' + esc(s.cat) + '" data-sum="' + s.sum + '" data-prev="' + prev + '">' +
+        '<span class="exp-cat-ico" style="background:' + expCatColor(s.cat) + '2E">' + expIconHtml(s.cat, "expense") + "</span>" +
+        '<span class="exp-cat-info"><span class="exp-cat-nm">' + esc(s.cat) + "</span>" +
+          '<span class="exp-cat-share">' + share + "%</span></span>" +
+        '<span class="exp-cat-amt-wrap"><b class="exp-cat-amt ' + dir + '">' + expWon(s.sum) + "</b>" +
+          '<span class="exp-cat-prev">지난달 | ' + (prev ? expWon(prev) : "0원") + "</span></span></div>";
+    });
+    return h + "</div></div>";
+  }
   /* 4) 지출·정산 화면 */
   function viewListExpense(l) {
     var cid = l.id, ym = expMon(cid), view = expViewOf(cid);
@@ -4168,8 +4293,10 @@
       '</div><div class="exp-tabs">' +
       '<button type="button" class="exp-tab' + (view === "list" ? " on" : "") + '" data-act="expView" data-list="' + cid + '" data-v="list">내역</button>' +
       '<button type="button" class="exp-tab' + (view === "cal" ? " on" : "") + '" data-act="expView" data-list="' + cid + '" data-v="cal">달력</button>' +
+      '<button type="button" class="exp-tab' + (view === "graph" ? " on" : "") + '" data-act="expView" data-list="' + cid + '" data-v="graph">그래프</button>' +
       "</div></div>";
-    /* 함께 쓰는 돈 */
+    /* 함께 쓰는 돈 — 그래프 탭에서는 그래프가 먼저 보이도록 요약 줄만 (아래 exp-graph-sum) */
+    if (view !== "graph") {
     h += '<div class="exp-fund">' +
       '<div class="exp-fund-k">' + expMonthTxt(ym) + " 함께 쓰는 돈</div>" +
       '<div class="exp-fund-total">' + expWon(st.dep) + "</div>" +
@@ -4192,10 +4319,13 @@
       '<div class="exp-p"><span class="k">' + esc(S.couple.you) + ' 입금</span><span class="v">' + expWon(st.you) + "</span></div>" +
       "</div>" +
       (st.both > 0 ? '<div class="exp-both">함께 넣은 돈 <b>' + expWon(st.both) + "</b></div>" : "");
+    }
     /* 내역 / 달력 */
     if (view === "cal") {
       var sel = expSelDay(l, ym, st);
       h += expCalHtml(l, ym, st, sel) + expDayHtml(l, sel);
+    } else if (view === "graph") {
+      h += expGraphHtml(l, ym, st);
     } else {
       h += '<div class="exp-list">';
       if (!st.items.length) h += '<div class="exp-empty">' + expMonthTxt(ym) + "에는 아직 내역이 없어요</div>";
@@ -4235,7 +4365,7 @@
     }).join("");
     var catTiles = cats.map(function (c) {
       return '<button type="button" class="exp-cat' + (c === cat ? " on" : "") + '" data-act="expCat" data-cat="' + esc(c) + '">' +
-        '<span class="ic">' + expIconSvg(c, "expense") + '</span><span class="nm">' + esc(c) + "</span></button>";
+        '<span class="ic">' + expIconHtml(c, "expense") + '</span><span class="nm">' + esc(c) + "</span></button>";
     }).join("") +
       '<button type="button" class="exp-cat exp-cat-more" data-act="expCatNew">' +
       '<span class="ic">' + IC.plus + '</span><span class="nm">직접 입력</span></button>';
@@ -7271,7 +7401,8 @@
       return;
     }
     if (act === "expView") {
-      EXP_VIEW[el.getAttribute("data-list")] = el.getAttribute("data-v") === "cal" ? "cal" : "list";
+      var xv = el.getAttribute("data-v");
+      EXP_VIEW[el.getAttribute("data-list")] = xv === "cal" || xv === "graph" ? xv : "list";
       renderDiary();
       return;
     }
@@ -7345,7 +7476,7 @@
         xtile.className = "exp-cat on";
         xtile.setAttribute("data-act", "expCat");
         xtile.setAttribute("data-cat", xval);
-        xtile.innerHTML = '<span class="ic">' + expIconSvg(xval, "expense") + '</span><span class="nm">' + esc(xval) + "</span>";
+        xtile.innerHTML = '<span class="ic">' + expIconHtml(xval, "expense") + '</span><span class="nm">' + esc(xval) + "</span>";
         if (xmore) xgrid2.insertBefore(xtile, xmore); else xgrid2.appendChild(xtile);
       }
       var xnw3 = document.getElementById("expCatNew");

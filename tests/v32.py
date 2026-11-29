@@ -4,7 +4,7 @@
 칠했습니다. v32 부터는 달력 칸 안의 일정 막대 글씨만 배경과 상관없이 항상
 #FFFFFF(rgb(255, 255, 255))입니다.
 
-1) 버전: sw.js 캐시 twolog-v52 · APP_VERSION v52 · My 탭 「버전 v52」
+1) 버전: sw.js 캐시 twolog-v53 · APP_VERSION v53 · My 탭 「버전 v53」
 2) 코드: app.js 의 .ebar 렌더가 color:#FFFFFF 고정, styles.css 의 .ebar 도 흰색
 3) 밝은 일정(#E8D48B · #D8C7B8 · #BFD4DB)과 어두운 일정(#3D5C82 · #625A7F · #111111)
    모두 달력 막대 글씨가 rgb(255, 255, 255) — 여러 칸에 걸친 막대도 같음
@@ -138,9 +138,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v52", 'const VERSION = "twolog-v52"' in sw,
+    check("sw.js 캐시 버전 twolog-v53", 'const VERSION = "twolog-v53"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v52", 'var APP_VERSION = "v52"' in app_js,
+    check("app.js 버전 상수 v53", 'var APP_VERSION = "v53"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     # .ebar 렌더 줄이 흰색 고정인지 (inkOn(edge) 가 사라졌는지)
     ebar_line = [l for l in app_js.splitlines() if 'class=\\"ebar' in l or "class=\"ebar" in l]

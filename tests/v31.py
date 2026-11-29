@@ -8,7 +8,7 @@ v31 은 스키마를 바꾸지 않고 events.memo(text) 한 칸에
   {"end":"YYYY-MM-DD","color":"#RRGGBB"}  ← 여러 날 종료일 + 고른 색
 을 함께 담고, 예전 행의 «YYYY-MM-DD» 평문 memo 도 그대로 읽습니다.
 
-1) 버전: sw.js 캐시 twolog-v52 · APP_VERSION v52 · My 탭 「버전 v52」
+1) 버전: sw.js 캐시 twolog-v53 · APP_VERSION v53 · My 탭 「버전 v53」
 2) 로컬 모드: 시트에서 색을 고르면 상태·달력 색띠에 그 색, 수정 시트에도 그 색이 선택된 채로 열림
    「기본」을 누르면 담당자 색으로 돌아감
 3) 원격(대역 서버): 색을 골라 저장 → events 행 memo 에 color 가 들어가고,
@@ -181,11 +181,11 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     sync_js = page.request.get(URL + "sync.js").text()
-    check("sw.js 캐시 버전 twolog-v52", 'const VERSION = "twolog-v52"' in sw,
+    check("sw.js 캐시 버전 twolog-v53", 'const VERSION = "twolog-v53"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v52", 'var APP_VERSION = "v52"' in app_js,
+    check("app.js 버전 상수 v53", 'var APP_VERSION = "v53"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
-    check("sw.js 캐시 목록 이름이 shell-twolog-v52", 'const SHELL = "shell-" + VERSION' in sw)
+    check("sw.js 캐시 목록 이름이 shell-twolog-v53", 'const SHELL = "shell-" + VERSION' in sw)
     check("sync.js: 일정 memo 에 end·color 를 함께 담는 인코더/디코더",
           "function encodeEventMemo" in sync_js and "function decodeEventMemo" in sync_js
           and "memo: encodeEventMemo(e)" in sync_js)
