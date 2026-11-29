@@ -1,6 +1,6 @@
 """투로그 v54 확인 — 캘린더 «연속 달력» + 일정 글씨 얇게 + 지출·정산 달력 탭 정리.
 
-1) 버전: sw.js 캐시 twolog-v55 · APP_VERSION v55 · My 탭 「버전 v55」
+1) 버전: sw.js 캐시 twolog-v56 · APP_VERSION v56 · My 탭 「버전 v56」
 2) 헤더 — 돋보기 «왼쪽» 에 달력 모양 아이콘(.cal-cont-btn)
    · aria-label 「연속 달력 보기」 · svg 아이콘 · aria-pressed=false (처음엔 꺼짐)
    · 돋보기는 그대로 맨 오른쪽(오른쪽 여백 20px), ‹ › 화살표도 그대로
@@ -11,7 +11,7 @@
    · 스크롤해서 12월·2027년 1월이 위로 오면 헤더도 12월 · 1월 2027 로 따라감
    · 바깥 #screens 는 잠겨(overflow hidden) 안쪽만 스크롤
 4) 날짜를 누르면 — 다시 그리지 않고 고른 표시 + 아래 패널만 바뀜(보던 자리 그대로)
-   · 아래 패널: 「11월 29일 일요일」 · 일정 줄(얇은 글씨 400) · 「+ 일정 추가」(그 날짜로 시트)
+   · 아래 패널: 오늘 날짜(예시 일정이 있는 날)와 그 요일 · 일정 줄(얇은 글씨 400) · 「+ 일정 추가」(그 날짜로 시트)
 5) 다시 누르면 기존 한 달 보기로 — .cal-scroll-wrap 없음 · .daypanel · 화살표 · 스크롤 잠금 풀림
 6) 일정 글씨 얇게 — 달력 막대 .ebar font-weight 400 (10px/16px 유지)
    · 달력 아래 일정 목록 .daylist .ev .t 400 · 일정 검색 결과 .sres .st 400
@@ -22,6 +22,7 @@
     python3 tests/v54.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
 """
 import functools, http.server, os, re, socketserver, threading, time
+from datetime import date
 
 from playwright.sync_api import sync_playwright
 
@@ -34,6 +35,25 @@ STUB = open(os.path.join(HERE, "stub-supabase.js"), encoding="utf-8").read()
 ESM = re.compile(r"https://esm\.sh/.*")
 
 fails = []
+
+DOW = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+
+
+def md_label(iso):
+    """'2026-12-06' → '12월 6일'"""
+    y, m, d = map(int, iso.split("-"))
+    return "%d월 %d일" % (m, d)
+
+
+def dow_label(iso):
+    y, m, d = map(int, iso.split("-"))
+    return DOW[date(y, m, d).weekday()]
+
+
+def short_label(iso):
+    """'2026-12-06' → '26.12.06'"""
+    y, m, d = map(int, iso.split("-"))
+    return "%02d.%02d.%02d" % (y % 100, m, d)
 
 
 def check(name, cond, extra=""):
@@ -246,18 +266,27 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v55", 'const VERSION = "twolog-v55"' in sw,
+    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v55", 'var APP_VERSION = "v55"' in app_js,
+    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v53 문자열이 남아 있지 않음",
           "twolog-v53" not in sw and 'APP_VERSION = "v53"' not in app_js)
 
     page.goto(URL + "?demo=1", wait_until="networkidle")
     page.wait_for_timeout(900)
+    # v56: 예시 일정은 «오늘» 을 기준으로 만들어집니다 — 날짜를 고정값으로 두면 날이 바뀔 때 깨지므로
+    #       화면의 예시 데이터에서 날짜를 읽어 그날/그다음 일정의 날짜로 확인합니다
+    D = page.evaluate("""() => {
+      const ev = (window.__app.state || {}).events || [];
+      const g = t => (ev.find(e => e.title === t) || {}).date || '';
+      return {today: g('성수 데이트'), movie: g('영화 보는 날')};
+    }""")
+    check("예시 데이터에서 오늘·영화 날짜를 읽음", bool(D.get("today")) and bool(D.get("movie")), D)
+    TODAY, MOVIE = D["today"], D["movie"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v55」", ver.strip() == "버전 v55", ver)
+    check("My 탭 맨 위에 「버전 v56」", ver.strip() == "버전 v56", ver)
 
     # ==================================================================
     # 2. 헤더 — 돋보기 왼쪽에 달력 아이콘
@@ -312,8 +341,8 @@ with sync_playwright() as p:
     check("일정 막대가 연속 보기에도 그대로 (한 날 두 줄 + 「+2」)",
           len(c1["bars"]) >= 2 and all(b["h"] == "16px" for b in c1["bars"]) and "+2" in c1["ovf"],
           (len(c1["bars"]), c1["ovf"]))
-    check("아래에 고른 날 패널 — 「11월 29일」 일요일 · 일정 4개 · 「+ 일정 추가」",
-          c1["panel"] and c1["panel"]["date"] == "11월 29일" and c1["panel"]["dow"] == "일요일"
+    check("아래에 고른 날 패널 — 「%s」 %s · 일정 4개 · 「+ 일정 추가」" % (md_label(TODAY), dow_label(TODAY)),
+          c1["panel"] and c1["panel"]["date"] == md_label(TODAY) and c1["panel"]["dow"] == dow_label(TODAY)
           and len(c1["panel"]["rows"]) == 4 and "일정 추가" in c1["panel"]["add"], c1["panel"])
     page.screenshot(path=os.path.join(SHOT, "cal-v54-continuous.png"))
 
@@ -338,16 +367,16 @@ with sync_playwright() as p:
     # ==================================================================
     scroll_to_month(page, "2026-12")
     before = page.evaluate("() => document.getElementById('calScrollWrap').scrollTop")
-    page.locator("#s-cal .day[data-date='2026-12-05']").click()
+    page.locator("#s-cal .day[data-date='%s']" % MOVIE).click()
     page.wait_for_timeout(420)
     after = page.evaluate("() => document.getElementById('calScrollWrap').scrollTop")
     p1 = cont_state(page)
     check("날짜를 누르면 다시 그리지 않고 보던 자리 그대로",
           before == after and "cal-cont" in p1["screenCls"], (before, after))
     check("고른 날 표시가 그 날짜로 (하나만)",
-          p1["sel"] == ["2026-12-05"], p1["sel"])
-    check("아래 패널이 그날로 — 「12월 5일 토요일」 · 「영화 보는 날」",
-          p1["panel"]["date"] == "12월 5일" and p1["panel"]["dow"] == "토요일"
+          p1["sel"] == [MOVIE], p1["sel"])
+    check("아래 패널이 그날로 — 「%s %s」 · 「영화 보는 날」" % (md_label(MOVIE), dow_label(MOVIE)),
+          p1["panel"]["date"] == md_label(MOVIE) and p1["panel"]["dow"] == dow_label(MOVIE)
           and [r["t"] for r in p1["panel"]["rows"]] == ["영화 보는 날"], p1["panel"])
     check("패널 일정 글씨는 얇게 (400)", all(r["fw"] == "400" for r in p1["panel"]["rows"]),
           [(r["t"], r["fw"]) for r in p1["panel"]["rows"]])
@@ -361,9 +390,9 @@ with sync_playwright() as p:
       dbig: (document.querySelector('#sheet .ev-dbig') || {}).textContent,
       hd: (document.querySelector('#sheet .sheet-hd h2') || {}).textContent
     })""")
-    check("「+ 일정 추가」 로 그 날짜(12.5)의 일정 시트가 열림",
-          sheet["open"] and sheet["start"] == "2026-12-05" and sheet["hd"] == "일정 추가"
-          and sheet["dbig"] == "26.12.05", sheet)
+    check("「+ 일정 추가」 로 그 날짜(%s)의 일정 시트가 열림" % short_label(MOVIE)[3:],
+          sheet["open"] and sheet["start"] == MOVIE and sheet["hd"] == "일정 추가"
+          and sheet["dbig"] == short_label(MOVIE), sheet)
     page.locator("#sheet [data-close]").first.click()
     page.wait_for_timeout(420)
 
@@ -379,8 +408,9 @@ with sync_playwright() as p:
     check("아이콘 비활성 · aria-pressed false · 화면 스크롤 잠금 풀림",
           b1["btnOn"] is False and b1["pressed"] == "false" and b1["screensOv"] != "hidden",
           (b1["btnOn"], b1["pressed"], b1["screensOv"]))
-    check("고른 날(12월 5일)이 아래 목록에 그대로",
-          b1["dayhd"] == "2026년 12월 5일" and [t[0] for t in b1["titles"]] == ["영화 보는 날"],
+    check("고른 날(%s)이 아래 목록에 그대로" % md_label(MOVIE),
+          b1["dayhd"] == "%d년 %s" % (int(MOVIE[:4]), md_label(MOVIE))
+          and [t[0] for t in b1["titles"]] == ["영화 보는 날"],
           (b1["dayhd"], b1["titles"]))
 
     # ==================================================================

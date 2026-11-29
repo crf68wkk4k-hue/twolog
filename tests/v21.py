@@ -88,7 +88,7 @@ with sync_playwright() as p:
     # ---------------- 서비스워커 캐시 버전 ----------------
     sw = page.request.get(URL + "sw.js").text()
     # v24: 캐시 버전은 배포마다 올라가므로 v24 으로 (앱 버전 상수와 같은 값)
-    check("sw.js 캐시 버전 twolog-v55", 'const VERSION = "twolog-v55"' in sw,
+    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:2])
 
     # 예시 데이터로 한 번 열어 상태를 만들고, 저장되는 일반 모드로 옮겨요
@@ -699,7 +699,8 @@ with sync_playwright() as p:
     # ---------------- 8. 다른 화면은 그대로 ----------------
     page.locator("#tabbar .tab").nth(0).click()
     page.wait_for_timeout(450)
-    check("홈 브랜드 이름 그대로", page.locator("#s-home .brand b").inner_text().strip() == "투로그")
+    check("홈 상단에 투로그 글씨 없음", page.locator("#s-home .brand b").count() == 0
+          and "투로그" not in page.locator("#s-home .brand").inner_text())
     page.locator("#tabbar .tab").nth(2).click()
     page.wait_for_timeout(450)
     check("노트 제목 줄 그대로", "노트" in page.locator("#s-diary .hdr h1").inner_text())

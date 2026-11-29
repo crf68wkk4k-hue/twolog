@@ -4,7 +4,7 @@
    월 제목·요일·날짜 숫자·장수 배지도 비례해서 커짐 (5주·6주 달력 모두)
 2) 캘린더 한 주에 일정 세 줄이 서로 붙지 않고(6px) 날짜 숫자·다음 주와 부딪히지 않게
 3) v23 기능 그대로: 선택한 날 숫자 동그라미 · 일정 시트 · 노트 카드 제목 · My 버전 표시
-4) My 탭 맨 윗줄 「버전 v55」 · sw.js 캐시 twolog-v55
+4) My 탭 맨 윗줄 「버전 v56」 · sw.js 캐시 twolog-v56
 
     python3 tests/v24.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
 """
@@ -83,11 +83,11 @@ with sync_playwright() as p:
 
     # ---------------- 0. 버전 ----------------
     sw = page.request.get(URL + "sw.js").text()
-    check("sw.js 캐시 버전 twolog-v55", 'const VERSION = "twolog-v55"' in sw,
+    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:2])
     app_js = page.request.get(URL + "app.js").text()
-    check("app.js 버전 상수 v55", 'var APP_VERSION = "v55"' in app_js)
-    check("캐시 목록이 새 버전(shell-twolog-v55)", "shell-" in sw)
+    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js)
+    check("캐시 목록이 새 버전(shell-twolog-v56)", "shell-" in sw)
 
     # 예시 데이터로 상태를 만들고 일반 모드로
     page.goto(URL + "?demo=1", wait_until="networkidle")
@@ -154,6 +154,37 @@ with sync_playwright() as p:
           sorted(set(vgaps))[:6])
 
     # 가로 분리 — 이웃한 칸의 막대 사이 2px 이상
+    # v56: 날짜에 따라 이웃한 칸에 일정이 없어 잴 수 없을 때가 있어,
+    #       같은 주에서 막대가 없는 이웃한 두 칸에 예시 일정을 넣어 놓고 확인합니다
+    injected = page.evaluate("""() => {
+      const cells = [...document.querySelectorAll('#s-cal .cal-row .day')];
+      const rows = {};
+      cells.forEach(c => {
+        const k = Math.round(c.getBoundingClientRect().top);
+        (rows[k] = rows[k] || []).push(c);
+      });
+      const S = window.__app.state;
+      for (const k of Object.keys(rows)) {
+        const row = rows[k];
+        for (let i = 0; i + 1 < row.length; i++) {
+          const a = row[i], b = row[i + 1];
+          if (!a.dataset.date || !b.dataset.date) continue;
+          if (a.querySelector('.ebar') || b.querySelector('.ebar')) continue;
+          S.events.push({id: 'gapchkA', date: a.dataset.date, time: '', title: '간격 확인 A',
+                         type: 'etc', memo: '', who: 'me'});
+          S.events.push({id: 'gapchkB', date: b.dataset.date, time: '', title: '간격 확인 B',
+                         type: 'etc', memo: '', who: 'me'});
+          window.__app.rerender();
+          return {a: a.dataset.date, b: b.dataset.date};
+        }
+      }
+      return null;
+    }""")
+    page.wait_for_timeout(600)
+    rects = page.evaluate("""() => Array.from(document.querySelectorAll('#s-cal .ebar')).map(b => {
+      const r = b.getBoundingClientRect();
+      return {t: b.textContent.trim(), x: r.left, y: r.top, w: r.width, h: r.height, b: r.bottom, r: r.right}; })""")
+    check("이웃한 칸 간격을 잴 수 있게 예시 일정 두 개를 넣음", injected is not None, injected)
     hgaps = []
     for i in range(len(rects)):
         for j in range(len(rects)):
@@ -411,7 +442,7 @@ with sync_playwright() as p:
       return {ok: !!v, txt: v ? v.textContent.trim() : null,
               right: v ? window.innerWidth - v.getBoundingClientRect().right : null};
     })()""")
-    check("My 탭에 버전 v55 표시", my.get("ok") and "v55" in str(my.get("txt")), my.get("txt"))
+    check("My 탭에 버전 v56 표시", my.get("ok") and "v56" in str(my.get("txt")), my.get("txt"))
     page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(SHOT, "my-v24.png"))
 

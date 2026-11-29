@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v55";
+  var APP_VERSION = "v56";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -1032,8 +1032,8 @@
 
     var html = "";
     var nmOn = S.theme && S.theme.name;
-    /* v20: 「투로그」 앞의 두 네모 로고는 지웠어요 — 이름만 깔끔하게 */
-    html += '<div class="brand' + capCls("home") + '"' + capStyle("home") + ' data-pg="home"><b>투로그</b><span class="bw">(twolog)</span>' +
+    /* v20: 「투로그」 앞의 두 네모 로고를 지웠고, v56: 왼쪽 「투로그 (twolog)」 글씨까지 지웠어요 — 홈은 오른쪽 두 아이콘만 */
+    html += '<div class="brand' + capCls("home") + '"' + capStyle("home") + ' data-pg="home">' +
       '<button class="icon-btn pal first" data-act="toggleMode" aria-label="' + modeLabel() + '" title="' + modeLabel() + '">' + modeIcon() + "</button>" +
       '<button class="icon-btn pal" data-act="openTheme" aria-label="컬러" title="컬러">' + IC.palette + "</button></div>";
 

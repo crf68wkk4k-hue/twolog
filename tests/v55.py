@@ -1,13 +1,13 @@
 """투로그 v55 확인 — 연속 달력 하단 패널의 «×」 삭제 버튼 제거 + 탭을 옮겨도 달력이 남지 않게.
 
-1) 버전: sw.js 캐시 twolog-v55 · APP_VERSION v55 · My 탭 「버전 v55」
+1) 버전: sw.js 캐시 twolog-v56 · APP_VERSION v56 · My 탭 「버전 v56」
 2) 연속 달력(달력 아이콘)을 켜면 화면 아래 «고른 날» 패널에 그날 일정이 그대로 보임
-   · 11월 29일 일정 4개 · 제목·이름·색띠 그대로
+   · 오늘 날짜 일정 4개 · 제목·이름·색띠 그대로
 3) 그 패널의 일정 줄에는 «×» 삭제 버튼이 없음 (IMG_4783)
    · .cdp-ev .x 0개 · .cal-daypick 안 [data-act=delEvent] 0개 · 줄 안 svg 0개
    · 줄 폭을 다 쓰고 오른쪽에 빈 자리(삭제 버튼 자리)가 남지 않음
 4) 일정 줄을 누르면 지금처럼 수정 시트가 열림 (제목·날짜가 그 일정으로) — 삭제는 시트 밖에서 하지 않음
-5) 다른 날짜를 골라도 패널에 × 없음 (12월 5일 「영화 보는 날」)
+5) 다른 날짜를 골라도 패널에 × 없음 (예시의 「영화 보는 날」 날)
 6) 한 달 보기의 .daypanel 은 그대로 — 줄마다 × 가 있고, × 를 누르면 그 일정이 지워짐
 7) 연속 달력을 켠 채로 «노트» 탭으로 옮기면 달력이 남지 않음 (IMG_4784 버그)
    · #s-cal display none · 높이 0 · #s-diary 가 화면 위쪽부터 정상으로 보임 · #screens 스크롤 잠금 풀림
@@ -17,6 +17,7 @@
     python3 tests/v55.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
 """
 import functools, http.server, os, re, socketserver, threading, time
+from datetime import date
 
 from playwright.sync_api import sync_playwright
 
@@ -29,6 +30,19 @@ STUB = open(os.path.join(HERE, "stub-supabase.js"), encoding="utf-8").read()
 ESM = re.compile(r"https://esm\.sh/.*")
 
 fails = []
+
+DOW = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+
+
+def md_label(iso):
+    """'2026-12-06' → '12월 6일'"""
+    y, m, d = map(int, iso.split("-"))
+    return "%d월 %d일" % (m, d)
+
+
+def dow_label(iso):
+    y, m, d = map(int, iso.split("-"))
+    return DOW[date(y, m, d).weekday()]
 
 
 def check(name, cond, extra=""):
@@ -223,9 +237,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v55", 'const VERSION = "twolog-v55"' in sw,
+    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v55", 'var APP_VERSION = "v55"' in app_js,
+    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v54 문자열이 남아 있지 않음",
           "twolog-v54" not in sw and 'APP_VERSION = "v54"' not in app_js)
@@ -235,9 +249,17 @@ with sync_playwright() as p:
 
     page.goto(URL + "?demo=1", wait_until="networkidle")
     page.wait_for_timeout(900)
+    # v56: 예시 일정은 «오늘» 을 기준으로 만들어집니다 — 날이 바뀌어도 깨지지 않게 날짜를 화면에서 읽습니다
+    D = page.evaluate("""() => {
+      const ev = (window.__app.state || {}).events || [];
+      const g = t => (ev.find(e => e.title === t) || {}).date || '';
+      return {today: g('성수 데이트'), movie: g('영화 보는 날')};
+    }""")
+    check("예시 데이터에서 오늘·영화 날짜를 읽음", bool(D.get("today")) and bool(D.get("movie")), D)
+    TODAY, MOVIE = D["today"], D["movie"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v55」", ver.strip() == "버전 v55", ver)
+    check("My 탭 맨 위에 「버전 v56」", ver.strip() == "버전 v56", ver)
 
     # ==================================================================
     # 2. 연속 달력 — 아래 패널에 일정은 그대로
@@ -249,8 +271,9 @@ with sync_playwright() as p:
     check("연속 달력이 켜짐 (달력 아이콘 활성 · 스크롤 영역 있음)",
           c1["cont"] and c1["btnOn"] is True and c1["month"] == "11월", c1)
     p1 = panel_state(page)
-    check("아래 패널이 그날(11월 29일 일요일)로 — 일정 4개가 그대로 보임",
-          p1["exists"] and p1["date"] == "11월 29일" and p1["dow"] == "일요일" and p1["n"] == 4, p1)
+    check("아래 패널이 그날(%s %s)로 — 일정 4개가 그대로 보임" % (md_label(TODAY), dow_label(TODAY)),
+          p1["exists"] and p1["date"] == md_label(TODAY) and p1["dow"] == dow_label(TODAY)
+          and p1["n"] == 4, p1)
     check("일정 줄마다 이름·제목·색띠가 그대로",
           sorted(p1["texts"]) == sorted(["성수 데이트", "치과 예약", "청모모임!", "만난 지 1주년"])
           and sorted(p1["who"]) == sorted(["소영", "소영", "함께", "함께"])
@@ -281,25 +304,25 @@ with sync_playwright() as p:
     sh = sheet_state(page)
     check("일정 줄을 누르면 수정 시트가 그 일정으로 열림 (「일정 저장」·제목·날짜)",
           sh["open"] and sh["hd"] == "일정 저장" and sh["title"] == "성수 데이트"
-          and sh["start"] == "2026-11-29", sh)
+          and sh["start"] == TODAY, sh)
     page.locator("#sheet [data-close]").first.click()
     page.wait_for_timeout(420)
 
     # ==================================================================
     # 5. 다른 날짜를 골라도 × 없음
     # ==================================================================
-    page.evaluate("""() => {
+    page.evaluate("""(ym) => {
       const w = document.getElementById('calScrollWrap');
-      const s = document.querySelector('.cal-m[data-ym="2026-12"]');
+      const s = document.querySelector('.cal-m[data-ym="' + ym + '"]');
       const wk = w.querySelector('.cal-week-stick');
       w.scrollTop = s.offsetTop - wk.offsetHeight;
-    }""")
+    }""", MOVIE[:7])
     page.wait_for_timeout(320)
-    page.locator("#s-cal .day[data-date='2026-12-05']").click()
+    page.locator("#s-cal .day[data-date='%s']" % MOVIE).click()
     page.wait_for_timeout(460)
     p2 = panel_state(page)
-    check("12월 5일을 고르면 패널이 그날로 — 「영화 보는 날」 · × 없음",
-          p2["date"] == "12월 5일" and p2["texts"] == ["영화 보는 날"]
+    check("%s(%s)를 고르면 패널이 그날로 — 「영화 보는 날」 · × 없음" % (md_label(MOVIE), dow_label(MOVIE)),
+          p2["date"] == md_label(MOVIE) and p2["texts"] == ["영화 보는 날"]
           and p2["xBtns"] == 0 and p2["delAct"] == 0, p2)
 
     # ==================================================================
@@ -309,10 +332,10 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     d1 = daypanel_state(page)
     check("한 달 보기로 돌아오면 .daypanel 은 그대로 — 연속 스크롤 없음",
-          d1["daypanel"] == 1 and d1["wrap"] == 0 and d1["n"] == 1, d1)
-    # 오늘(일정 4개짜리 날)로 돌아가 × 확인 — 지금은 12월을 보고 있으니 11월로
-    page.locator("#s-cal .cal-arrow[data-act='calPrev']").click()
-    page.wait_for_timeout(560)
+          d1["daypanel"] == 1 and d1["wrap"] == 0 and d1["n"] == 1, d1)    # 오늘(일정 4개짜리 날)로 돌아가 × 확인 — 다른 달을 보고 있으면 그 달로 한 번 넘깁니다
+    if MOVIE[:7] != TODAY[:7]:
+        page.locator("#s-cal .cal-arrow[data-act='calPrev']").click()
+        page.wait_for_timeout(560)
     page.locator("#s-cal .day.today").first.click()
     page.wait_for_timeout(560)
     d2 = daypanel_state(page)

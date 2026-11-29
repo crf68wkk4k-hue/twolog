@@ -95,19 +95,26 @@ with sync_playwright() as p:
     page.reload(wait_until="networkidle")
     page.wait_for_timeout(700)
 
-    # ---------------- 1. 홈 상단: 「투로그 (twolog)」만 ----------------
+    # ---------------- 1. 홈 상단: 두 네모 로고 없음 · v56 부터는 「투로그 (twolog)」 글씨도 없이 오른쪽 두 아이콘만 ----------------
     home = page.evaluate("""(() => {
       const b = document.querySelector('#s-home .brand');
       const r = b.getBoundingClientRect();
-      const bt = b.querySelector('b').getBoundingClientRect();
+      const cs = getComputedStyle(b);
+      const btns = [...b.querySelectorAll('.icon-btn')];
+      const lr = btns.length ? btns[btns.length - 1].getBoundingClientRect().right : null;
       return {mark: document.querySelectorAll('#s-home .brand .mark').length,
               markAll: document.querySelectorAll('#s-home .brand .mark i').length,
-              txt: b.innerText.replace(/\\n/g, ' ').trim(), brandLeft: r.left, titleLeft: bt.left,
-              h: r.height};
+              txt: b.innerText.replace(/\\n/g, ' ').trim(), brandLeft: r.left, brandRight: r.right,
+              padR: parseFloat(cs.paddingRight),
+              btns: btns.map(x => x.getAttribute('data-act')),
+              lastRight: lr === null ? null : Math.round(lr), h: r.height};
     })()""")
     check("홈 상단 두 네모 로고 없음", home["mark"] == 0 and home["markAll"] == 0, home)
-    check("홈 상단은 「투로그 (twolog)」만", home["txt"].startswith("투로그") and "(twolog)" in home["txt"], home["txt"])
-    check("홈 상단 이름이 맨 왼쪽", abs(home["titleLeft"] - 20) <= 1, (home["titleLeft"], home["brandLeft"]))
+    check("홈 상단에 「투로그 (twolog)」 글씨 없음 (v56)", home["txt"] == "", home["txt"])
+    check("홈 상단 오른쪽 두 아이콘은 오른쪽 끝",
+          home["btns"] == ["toggleMode", "openTheme"]
+          and abs(home["lastRight"] - (home["brandRight"] - home["padR"])) <= 1,
+          (home["btns"], home["lastRight"], home["brandRight"], home["padR"]))
     page.screenshot(path=os.path.join(SHOT, "home-v20.png"))
 
     # 다른 화면(노트)을 한 번 열어 두면 제목(h1) 글씨와 비교할 수 있어요
@@ -275,7 +282,8 @@ with sync_playwright() as p:
           and "노트" in page.locator("#s-diary .hdr h1").inner_text())
     page.locator("#tabbar .tab").nth(0).click()
     page.wait_for_timeout(450)
-    check("홈 브랜드 이름 그대로", page.locator("#s-home .brand b").inner_text().strip() == "투로그")
+    check("홈 상단에 투로그 글씨 없음", page.locator("#s-home .brand b").count() == 0
+          and "투로그" not in page.locator("#s-home .brand").inner_text())
 
     check("콘솔 오류 없음", len(errors) == 0, errors[:5])
     browser.close()

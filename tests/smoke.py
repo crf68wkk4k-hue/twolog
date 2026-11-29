@@ -111,7 +111,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
 
     check("5개 탭", page.locator("#tabbar .tab").count() == 5, page.locator("#tabbar .tab").count())
-    check("홈 브랜드", page.locator("#s-home .brand b").inner_text().strip() == "투로그")
+    check("홈 브랜드", page.locator("#s-home .brand b").count() == 0
+          and page.locator('#s-home .brand [data-act="toggleMode"]').count() == 1
+          and page.locator('#s-home .brand [data-act="openTheme"]').count() == 1)
 
     page.locator("#tabbar .tab").nth(1).click()
     page.wait_for_timeout(250)
