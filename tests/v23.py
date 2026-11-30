@@ -4,7 +4,7 @@
 2) 한 날/한 주에 일정이 2개 이상이면 막대가 세로·가로로 떨어져 또렷하게 보임 (세 줄까지 펼침)
 3) 일정 추가 시트 — 큰 날짜와 시간 글씨 크기가 «완전히 같고», 물결(~)은 더 큼
 4) 노트 카드 제목 — 얇게(400) · 가운데 정렬
-5) My 탭 맨 윗줄 「버전 v56」 · sw.js 캐시 twolog-v56
+5) My 탭 맨 윗줄 「버전 v57」 · sw.js 캐시 twolog-v57
 
     python3 tests/v23.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
 """
@@ -83,11 +83,11 @@ with sync_playwright() as p:
 
     # ---------------- 0. 버전 ----------------
     sw = page.request.get(URL + "sw.js").text()
-    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
+    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:2])
     app_js = page.request.get(URL + "app.js").text()
-    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js)
-    check("캐시 목록이 새 버전(shell-twolog-v56)", "shell-" in sw)
+    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js)
+    check("캐시 목록이 새 버전(shell-twolog-v57)", "shell-" in sw)
 
     # 예시 데이터로 상태를 만들고 일반 모드로
     page.goto(URL + "?demo=1", wait_until="networkidle")
@@ -373,7 +373,7 @@ with sync_playwright() as p:
       return {ok: !!v, txt: v ? v.textContent.trim() : null,
               right: v ? window.innerWidth - v.getBoundingClientRect().right : null};
     })()""")
-    check("My 탭에 버전 v56 표시", my.get("ok") and "v56" in str(my.get("txt")), my.get("txt"))
+    check("My 탭에 버전 v57 표시", my.get("ok") and "v57" in str(my.get("txt")), my.get("txt"))
     page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(SHOT, "my-v23.png"))
 

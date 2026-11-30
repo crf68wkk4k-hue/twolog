@@ -1,6 +1,6 @@
 """투로그 v55 확인 — 연속 달력 하단 패널의 «×」 삭제 버튼 제거 + 탭을 옮겨도 달력이 남지 않게.
 
-1) 버전: sw.js 캐시 twolog-v56 · APP_VERSION v56 · My 탭 「버전 v56」
+1) 버전: sw.js 캐시 twolog-v57 · APP_VERSION v57 · My 탭 「버전 v57」
 2) 연속 달력(달력 아이콘)을 켜면 화면 아래 «고른 날» 패널에 그날 일정이 그대로 보임
    · 오늘 날짜 일정 4개 · 제목·이름·색띠 그대로
 3) 그 패널의 일정 줄에는 «×» 삭제 버튼이 없음 (IMG_4783)
@@ -11,7 +11,7 @@
 6) 한 달 보기의 .daypanel 은 그대로 — 줄마다 × 가 있고, × 를 누르면 그 일정이 지워짐
 7) 연속 달력을 켠 채로 «노트» 탭으로 옮기면 달력이 남지 않음 (IMG_4784 버그)
    · #s-cal display none · 높이 0 · #s-diary 가 화면 위쪽부터 정상으로 보임 · #screens 스크롤 잠금 풀림
-   · 홈·사진첩·My 탭도 마찬가지 · 다시 캘린더로 오면 연속 보기가 그대로
+   · 홈·사진첩·My 탭도 마찬가지 · v57 부터는 하단 「캘린더」 탭으로 돌아오면 한 달 보기로
 8) 다크 모드 · 콘솔/페이지 오류 0건
 
     python3 tests/v55.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
@@ -237,9 +237,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
+    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js,
+    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v54 문자열이 남아 있지 않음",
           "twolog-v54" not in sw and 'APP_VERSION = "v54"' not in app_js)
@@ -259,7 +259,7 @@ with sync_playwright() as p:
     TODAY, MOVIE = D["today"], D["movie"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v56」", ver.strip() == "버전 v56", ver)
+    check("My 탭 맨 위에 「버전 v57」", ver.strip() == "버전 v57", ver)
 
     # ==================================================================
     # 2. 연속 달력 — 아래 패널에 일정은 그대로
@@ -382,7 +382,7 @@ with sync_playwright() as p:
               s["cal"]["display"] == "none" and s["cal"]["h"] == 0
               and "active" in s[key]["cls"], (s["cal"], s[key]["cls"]))
 
-    # 다시 캘린더로 — 연속 보기 그대로
+    # 다시 캘린더로 — v57 부터는 하단 「캘린더」 탭으로 들어오면 «한 달 보기» 부터 (IMG_4788)
     tab(page, 1, 900)
     c3 = cal_cont_state(page)
     r3 = page.evaluate("""() => {
@@ -391,14 +391,17 @@ with sync_playwright() as p:
               panel: document.querySelectorAll('#s-cal .cal-daypick').length,
               x: document.querySelectorAll('#s-cal .cal-daypick .x').length};
     }""")
-    check("캘린더로 돌아오면 연속 보기가 그대로 (flex · 스크롤 영역 · 아래 패널)",
-          c3["cont"] and c3["btnOn"] is True and r3["display"] == "flex" and r3["h"] > 600
-          and r3["panel"] == 1, (c3, r3))
-    check("돌아온 뒤에도 패널에 × 없음", r3["x"] == 0, r3["x"])
+    check("캘린더로 돌아오면 한 달 보기 (연속 스크롤 없음 · 달력 그리드 · 아래 일정 목록)",
+          c3["cont"] is False and c3["btnOn"] is False and r3["display"] != "flex" and r3["h"] > 300
+          and r3["panel"] == 0, (c3, r3))
+    check("돌아온 한 달 보기에 연속 달력 아래 패널은 없음 (일정은 .daypanel 에서 × 로 삭제)",
+          r3["x"] == 0 and daypanel_state(page)["daypanel"] == 1, r3["x"])
 
     # ==================================================================
-    # 8. 다크 모드
+    # 8. 다크 모드 (v57: 하단 탭으로 돌아온 화면은 한 달 보기라, 연속 보기를 다시 켜서 확인)
     # ==================================================================
+    page.locator("#s-cal .cal-cont-btn").click()
+    page.wait_for_timeout(900)
     page.evaluate("() => { document.documentElement.setAttribute('data-mode', 'dark'); }")
     page.wait_for_timeout(520)
     dk = page.evaluate("""() => {

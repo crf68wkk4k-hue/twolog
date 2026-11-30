@@ -1,6 +1,6 @@
 """투로그 v54 확인 — 캘린더 «연속 달력» + 일정 글씨 얇게 + 지출·정산 달력 탭 정리.
 
-1) 버전: sw.js 캐시 twolog-v56 · APP_VERSION v56 · My 탭 「버전 v56」
+1) 버전: sw.js 캐시 twolog-v57 · APP_VERSION v57 · My 탭 「버전 v57」
 2) 헤더 — 돋보기 «왼쪽» 에 달력 모양 아이콘(.cal-cont-btn)
    · aria-label 「연속 달력 보기」 · svg 아이콘 · aria-pressed=false (처음엔 꺼짐)
    · 돋보기는 그대로 맨 오른쪽(오른쪽 여백 20px), ‹ › 화살표도 그대로
@@ -266,9 +266,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
+    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js,
+    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v53 문자열이 남아 있지 않음",
           "twolog-v53" not in sw and 'APP_VERSION = "v53"' not in app_js)
@@ -286,7 +286,7 @@ with sync_playwright() as p:
     TODAY, MOVIE = D["today"], D["movie"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v56」", ver.strip() == "버전 v56", ver)
+    check("My 탭 맨 위에 「버전 v57」", ver.strip() == "버전 v57", ver)
 
     # ==================================================================
     # 2. 헤더 — 돋보기 왼쪽에 달력 아이콘

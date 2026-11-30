@@ -1,6 +1,6 @@
 """투로그 v56 확인 — 홈 맨 위 왼쪽의 「투로그 (twolog)」 글씨를 지우고, 오른쪽 두 아이콘은 그대로.
 
-1) 버전: sw.js 캐시 twolog-v56 · APP_VERSION v56 · My 탭 「버전 v56」 · 예전 v55 문자열 없음
+1) 버전: sw.js 캐시 twolog-v57 · APP_VERSION v57 · My 탭 「버전 v57」 · 예전 v55 문자열 없음
 2) 홈 맨 위 왼쪽에 「투로그」·「(twolog)」 글씨가 없음 (IMG_4786)
    · .brand b 0개 · .brand .bw 0개 · .brand 안 텍스트 비어 있음 · body 어디에도 브랜드 글씨 없음(홈 화면 안)
 3) 오른쪽 두 아이콘은 자리·간격 그대로
@@ -10,7 +10,7 @@
 4) 아이콘이 실제로 동작 — toggleMode 로 다크 모드가 켜지고, 그때도 글씨 없이 같은 자리
    · openTheme 로 테마 관리 시트가 열림 (닫기)
 5) 「컬러」 시트에서 페이지 캡션 색을 켠 홈(.brand.cap-tint)에서도 글씨 없이 아이콘만 오른쪽 끝
-6) 스크린샷 home-v56-no-brand.png (라이트·다크) · 콘솔/페이지 오류 0건
+6) 스크린샷 home-v57-no-brand.png (라이트·다크) · 콘솔/페이지 오류 0건
 
     python3 tests/v56.py            # 스크린샷은 downloads/twolog-screens/ 에 저장
 """
@@ -151,9 +151,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v56", 'const VERSION = "twolog-v56"' in sw,
+    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v56", 'var APP_VERSION = "v56"' in app_js,
+    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v55 문자열이 남아 있지 않음",
           "twolog-v55" not in sw and 'APP_VERSION = "v55"' not in app_js)
@@ -165,7 +165,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v56」", ver.strip() == "버전 v56", ver)
+    check("My 탭 맨 위에 「버전 v57」", ver.strip() == "버전 v57", ver)
     tab(page, 0, 620)
 
     # ==================================================================
@@ -183,7 +183,7 @@ with sync_playwright() as p:
     check("홈 화면 어디에도 「투로그」·「(twolog)」 없음",
           "투로그" not in home_txt and "(twolog)" not in home_txt,
           [l for l in home_txt.splitlines() if "투로그" in l or "twolog" in l][:3])
-    page.screenshot(path=os.path.join(SHOT, "home-v56-no-brand.png"))
+    page.screenshot(path=os.path.join(SHOT, "home-v57-no-brand.png"))
 
     # ==================================================================
     # 3. 오른쪽 두 아이콘 — 자리·간격 그대로
@@ -205,7 +205,7 @@ with sync_playwright() as p:
     check("브랜드 줄 높이 36px (위 여백 6 + 아이콘 30) — 글씨를 지워도 줄이 줄지 않음",
           h1["brand"]["h"] == 36, h1["brand"])
     check("브랜드 줄은 화면 맨 위 그대로", 0 <= h1["brand"]["top"] <= 40, h1["brand"])
-    page.screenshot(path=os.path.join(SHOT, "home-v56-top.png"),
+    page.screenshot(path=os.path.join(SHOT, "home-v57-top.png"),
                     clip={"x": 0, "y": 0, "width": 390, "height": 70})
 
     # ==================================================================
@@ -224,7 +224,7 @@ with sync_playwright() as p:
           h2["vw"] - h2["btns"][1]["right"])
     dark_bg = page.evaluate("() => getComputedStyle(document.body).backgroundColor")
     check("다크 모드 바탕이 어두움", sum(int(n) for n in re.findall(r"\d+", dark_bg)[:3]) < 90, dark_bg)
-    page.screenshot(path=os.path.join(SHOT, "home-v56-dark.png"))
+    page.screenshot(path=os.path.join(SHOT, "home-v57-dark.png"))
 
     page.locator('#s-home .brand [data-act="toggleMode"]').click()
     page.wait_for_timeout(600)
@@ -262,7 +262,7 @@ with sync_playwright() as p:
           and abs((h3["brand"]["right"] - h3["btns"][1]["right"]) - h3["brand"]["padR"]) <= 1
           and h3["brand"]["padR"] == 16,
           (h3["brand"], h3["btns"]))
-    page.screenshot(path=os.path.join(SHOT, "home-v56-cap-tint.png"))
+    page.screenshot(path=os.path.join(SHOT, "home-v57-cap-tint.png"))
 
     check("콘솔·페이지 오류 없음", not errs, errs[:5])
     browser.close()
@@ -271,4 +271,4 @@ print("")
 if fails:
     print("FAILED %d — %s" % (len(fails), fails))
     raise SystemExit(1)
-print("ALL PASS — v56")
+print("ALL PASS — v57")

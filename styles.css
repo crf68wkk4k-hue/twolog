@@ -436,7 +436,7 @@ html[data-mode="dark"] .segs .seg-btn.active{background:var(--ink); border-color
    auto 여백이라 내용이 화면을 넘으면 위로 잘리지 않고 자연스럽게 흐릅니다. */
 #s-photo.active{display:flex; flex-direction:column; min-height:100%}
 #s-photo .pbody{flex:1 1 auto; display:flex; flex-direction:column; padding:0 0 10px}
-#s-photo .pdays{margin:auto 0; width:100%; display:flex; flex-direction:column; gap:26px}
+#s-photo .pdays{margin:auto 0; width:100%; display:flex; flex-direction:column; gap:var(--pday-gap, 26px)}
 .album{margin:22px 20px 0}
 .album-hd{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px}
 .album-hd .n{font-size:13px; font-weight:700; letter-spacing:-.02em}
@@ -444,7 +444,10 @@ html[data-mode="dark"] .segs .seg-btn.active{background:var(--ink); border-color
 /* 사진첩 날짜 머리글 */
 .pday{margin:0}
 /* v43: 사진첩 목록 — 화면 밖 날짜 블록은 그리기를 미뤄 탭 전환이 빠르게 (최근 날짜는 바로) */
-#s-photo .pdays .pday:not(.pday-last){content-visibility:auto; contain-intrinsic-size:auto 260px}
+#s-photo .pdays .pday:not(.pday-last){content-visibility:auto; contain-intrinsic-size:auto var(--pday-h, 260px)}
+/* v57: 사진첩 목록 — 한 화면에 날짜 3개. 스크롤할 때도 날짜 블록 경계에 살짝 붙어 멈춥니다 */
+#screens.photo-snap{scroll-snap-type:y proximity; scroll-padding-top:58px}
+#s-photo .pdays .pday{scroll-snap-align:start}
 .pday-hd{display:flex; align-items:baseline; gap:5px; padding:0 20px; margin-bottom:10px}
 .pday-hd .d{font-size:15px; font-weight:800; letter-spacing:-.03em; color:var(--ink)}
 .pday-hd .d.acc{color:var(--accent)}

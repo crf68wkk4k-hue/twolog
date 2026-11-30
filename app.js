@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v56";
+  var APP_VERSION = "v57";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -5004,6 +5004,7 @@
     }
     h += "</div>";
     $("#s-photo").innerHTML = h;
+    photoSnap(false);          /* v57: 날짜 모아보기는 목록 맞춤과 상관없이 그대로 스크롤 */
   }
 
   function renderPhoto() {
@@ -5026,6 +5027,7 @@
     if (pcOn) {
       h += photoCalHtml();
       $("#s-photo").innerHTML = h;
+      photoSnap(false);        /* v57: 달력 보기는 목록 맞춤과 상관없이 그대로 스크롤 */
       photoCalCenter();
       return;
     }
@@ -5075,8 +5077,49 @@
     var atBottom = !!(scr0 && (scr0.scrollHeight - scr0.scrollTop - scr0.clientHeight) < 48);
     h += '<div class="pbody"><div class="pdays">' + daysHtml + "</div></div>";
     $("#s-photo").innerHTML = h;
+    /* v57: 한 화면에 날짜 3개만 — 간격을 계산해 3개 묶음이 화면 가운데에 꼭 맞게 */
+    photoSnap(true);
+    photoFitDays();
     if (photoToBottom || atBottom) photoListToBottom();
     photoToBottom = false;
+  }
+
+  /* ======================================================================
+     v57: 사진첩 기본 목록 — «한 화면에 날짜 3개» (IMG_4787)
+     ----------------------------------------------------------------------
+     날짜 블록은 사진 3장(정사각형) + 머리글이라 높이가 모두 같아요. 그래서 위 아이콘 줄
+     아래부터 탭바 위까지의 높이에서 3개 블록을 뺀 나머지를 날짜 사이 간격으로 나누면,
+     들어왔을 때 가장 최근 날짜 3개가 화면에 꼭 차고 그 위의 옛 날짜는 잘려 보이지 않아요.
+     날짜가 3개보다 적으면 지금처럼 가운데에 모아 둡니다(간격 26px).
+     ====================================================================== */
+  function photoSnap(on) {
+    var scr = document.getElementById("screens");
+    if (scr) scr.classList.toggle("photo-snap", !!on);
+  }
+
+  function photoFitDays() {
+    var scr = document.getElementById("screens");
+    var sec = document.getElementById("s-photo");
+    if (!scr || !sec) return;
+    var hdr = sec.querySelector(".hdr");
+    var body = sec.querySelector(".pbody");
+    var pdays = sec.querySelector(".pdays");
+    var days = pdays ? pdays.querySelectorAll(".pday") : [];
+    if (!hdr || !body || !pdays || !days.length) return;
+    var px = function (v) { return parseFloat(v) || 0; };
+    var csB = getComputedStyle(body), csS = getComputedStyle(scr);
+    /* 아이콘 줄 아래 ~ 화면 아래(탭바·바깥 여백) 사이에 쓸 수 있는 높이 */
+    var avail = scr.clientHeight - hdr.offsetHeight - px(csB.paddingTop) - px(csB.paddingBottom) - px(csS.paddingBottom);
+    /* 날짜 블록 높이 — 모두 같은 모양이라 마지막(지금 그린) 블록으로 재요 */
+    var blockH = days[days.length - 1].offsetHeight;
+    var gap = 26;
+    if (days.length >= 3 && blockH > 0) {
+      gap = Math.round((avail - 3 * blockH) / 2);
+      gap = Math.max(18, Math.min(gap, 200));
+    }
+    pdays.style.setProperty("--pday-gap", gap + "px");
+    /* 화면 밖 날짜 블록의 «자리 잡아 두기» 높이도 실제 높이로 — 스크롤이 튀지 않게 */
+    if (blockH > 0) pdays.style.setProperty("--pday-h", blockH + "px");
   }
   /* v39: 사진 목록의 맨 아래(가장 최근 날짜)로 — 목록이 짧으면 스크롤이 없어 그대로예요
      v41: 사진은 화면에 그려진 뒤 높이가 한 번 더 잡혀요. 그래서 바로 · 다음 프레임 ·
@@ -7517,13 +7560,19 @@
     if (!S || !S.ui) return;
     S.ui.calMonth = today.slice(0, 7);
     S.ui.selDate = today;
+    /* v57: 하단 「캘린더」 탭으로 들어오면 늘 «한 달 보기» 부터 (IMG_4788).
+       연속 달력은 위쪽 달력 아이콘을 눌렀을 때만 켜지고, 탭을 눌러 들어올 때는
+       한 번 켰던 연속 보기가 남아 있지 않게 여기서 함께 꺼 둡니다. */
+    S.ui.calContinuous = false;
+    CAL_CONT.ym = ""; CAL_CONT.top = 0;
   }
 
   function go(name, opts) {
     if (S.auth && S.auth.out) return;
     /* v28: 탭에서 캘린더로 들어올 때는 늘 이번 달로.
-       일정 검색 결과처럼 «그 달로 가야 하는» 이동은 opts.keepCal 로 그 달을 지킵니다. */
-    if (name === "cal" && current !== "cal" && !(opts && opts.keepCal)) syncCalToday();
+       일정 검색 결과처럼 «그 달로 가야 하는» 이동은 opts.keepCal 로 그 달을 지킵니다.
+       v57: 연속 달력이 켜져 있어도 하단 탭을 누르면 기본 한 달 보기로 돌아옵니다. */
+    if (name === "cal" && !(opts && opts.keepCal)) syncCalToday();
     /* v34: 노트 탭으로 들어올 때는 늘 「메모」부터 — 다른 탭에서 고른 노트 탭은
        노트 화면에 머무는 동안만 유지돼요 (v28 캘린더와 같은 방식). */
     if (name === "diary" && current !== "diary" && !(opts && opts.keepSeg)) S.ui.seg = "todo";
@@ -7533,6 +7582,8 @@
       S.ui.photoCal = false; photoDayView = null;
       photoToBottom = true;          /* v39: 목록은 가장 최근 날짜(맨 아래)부터 보이게 */
     }
+    /* v57: 날짜 3개 맞춤 스크롤은 사진첩 목록에서만 — 다른 화면에서는 그대로 흐르게 */
+    if (name !== "photo") photoSnap(false);
     current = name;
     showScreen(name);
     $("#screens").scrollTop = 0;
@@ -9713,6 +9764,12 @@
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") refreshToday();
+  });
+  /* v57: 화면 크기가 바뀌면(회전·창 조절·주소창 높이 변화) 사진첩 목록의 날짜 3개 맞춤을 다시 계산 */
+  window.addEventListener("resize", function () {
+    if (!BOOTED || current !== "photo" || photoDayView) return;
+    if (S && S.ui && S.ui.photoCal) return;
+    photoFitDays();
   });
 
   window.TwoLogUI = {
