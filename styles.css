@@ -1587,13 +1587,14 @@ html[data-mode="dark"] .fdate{color-scheme:dark}
    ========================================================================== */
 .photo-search svg{width:19px; height:19px}
 /* v39: 목록 날짜 옆 태그는 상자 없이 «날짜와 같은 크기의 글씨» — 가운데 점(·)으로 이어 붙임 */
-/* v45: 기록 이름은 날짜(15px·800)보다 조금 작게 — 13px·600, 같은 밑줄 위에 나란히 */
+/* v45: 기록 이름은 날짜(15px·800)보다 조금 작게 — 13px, 같은 밑줄 위에 나란히 */
+/* v59: 기록 이름(타이틀)만 얇은 글씨체 — 400 (날짜는 그대로 800) */
 .pday-tag{margin:0; height:auto; padding:0; border:0; background:transparent;
-  color:var(--ink); font-size:13px; font-weight:600; letter-spacing:-.025em; line-height:1.25; cursor:pointer;
+  color:var(--ink); font-size:13px; font-weight:400; letter-spacing:-.025em; line-height:1.25; cursor:pointer;
   -webkit-appearance:none; appearance:none; font-family:inherit; white-space:nowrap; max-width:44vw;
   overflow:hidden; text-overflow:ellipsis}
 .pday-tag:active{opacity:.6}
-.pday-tag.empty{color:var(--ink-3); font-weight:600}
+.pday-tag.empty{color:var(--ink-3); font-weight:400}
 .pday-dot{font-size:13px; font-weight:700; color:var(--ink-3); letter-spacing:-.02em; margin:0 1px}
 /* v42: 「11월 21일 · 롯데 리조트」 — 사진첩 목록처럼 테두리·바탕 없이 날짜와 같은 크기·굵기의 검정 글씨 */
 /* v45: 모아보기 머리도 기록 이름을 날짜(20px·800)보다 조금 작게 — 16px·700 */

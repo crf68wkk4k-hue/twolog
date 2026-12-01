@@ -1,6 +1,6 @@
 """투로그 v57 확인 — 캘린더 탭은 늘 「한 달 보기」부터 + 사진첩 목록은 한 화면에 날짜 3개.
 
-1) 버전: sw.js 캐시 twolog-v58 · APP_VERSION v58 · My 탭 「버전 v58」
+1) 버전: sw.js 캐시 twolog-v59 · APP_VERSION v59 · My 탭 「버전 v59」
 2) 하단 「캘린더」 탭 → 기본 한 달 달력 (IMG_4788)
    · #s-cal 에 .cal-cont 없음 · .cal 그리드 · .daypanel(그날 일정) · #calScrollWrap 없음 · 달력 아이콘 꺼짐
    · 헤더는 이번 달 · 고른 날은 오늘
@@ -208,9 +208,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v59", 'const VERSION = "twolog-v59"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v59"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v56 문자열이 남아 있지 않음",
           "twolog-v56" not in sw and 'APP_VERSION = "v56"' not in app_js)
@@ -227,7 +227,7 @@ with sync_playwright() as p:
     TODAY = D["today"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v58」", ver.strip() == "버전 v58", ver)
+    check("My 탭 맨 위에 「버전 v59」", ver.strip() == "버전 v59", ver)
 
     # ==================================================================
     # 2. 캘린더 탭 → 기본 한 달 보기 (IMG_4788)
@@ -346,31 +346,30 @@ with sync_playwright() as p:
           hid["disp"] == "none" and "cal-lock" not in hid["lock"], hid)
 
     # ==================================================================
-    # 8. 사진첩 목록 — 한 화면에 날짜 3개
+    # 8. 사진첩 목록 — 잘리지 않은 날짜만 한 화면에 (v59: 간격은 촘촘하게 고정)
     # ==================================================================
     nph = page.evaluate(ADD_PHOTOS)
     page.wait_for_timeout(500)
     tab(page, 3, 1400)                               # 사진첩
     ph = photo_state(page)
     check("사진첩 목록 — 날짜 블록이 4개 이상", ph["n"] >= 4, ph["n"])
-    check("화면에 꼭 맞게 보이는 날짜 블록이 3개", ph["whole"] == 3,
+    check("화면에 온전히 보이는 날짜 블록이 3개 이상", ph["whole"] >= 3,
           [(d["date"], d["top"], d["bot"], d["inside"]) for d in ph["days"]])
-    check("위·아래로 4번째 날짜가 잘려 걸치지 않음 (겹쳐 보이는 블록 3개뿐)",
-          ph["overlapping"] == 3,
+    check("위·아래로 잘려 걸친 날짜가 없음 (보이는 블록은 모두 온전)",
+          ph["overlapping"] == ph["whole"],
           [(d["date"], d["top"], d["bot"]) for d in ph["days"] if d["overlaps"]])
     above = [d for d in ph["days"] if d["bot"] <= ph["hb"] + 1]
-    check("보이는 3개 위의 옛 날짜는 아이콘 줄 위로 완전히 벗어남",
+    check("보이는 묶음 위의 옛 날짜는 아이콘 줄 위로 완전히 벗어남",
           all(d["bot"] <= ph["hb"] + 1 for d in above) and len(above) >= 1,
           [(d["date"], d["bot"], ph["hb"]) for d in above[-1:]])
-    check("보이는 3개가 가장 최근 날짜 (맨 아래가 최신)",
+    check("보이는 묶음이 가장 최근 날짜 (맨 아래가 최신)",
           ph["days"][-1]["date"] and ph["days"][-1]["bot"] <= ph["tt"] + 1,
           ph["days"][-1])
-    check("3개 묶음이 화면 세로 가운데에 균형 있게 — 위·아래 여백이 비슷함",
-          abs((ph["days"][-3]["top"] - ph["hb"]) - (ph["tt"] - ph["days"][-1]["bot"])) <= 26,
-          (ph["days"][-3]["top"] - ph["hb"], ph["tt"] - ph["days"][-1]["bot"]))
+    check("보이는 묶음이 화면 세로 가운데에 균형 있게 — 위·아래 여백이 비슷함",
+          abs((ph["days"][-ph["whole"]]["top"] - ph["hb"]) - (ph["tt"] - ph["days"][-1]["bot"])) <= 60,
+          (ph["days"][-ph["whole"]]["top"] - ph["hb"], ph["tt"] - ph["days"][-1]["bot"]))
     gapv = float((ph["gap"] or "0").replace("px", "") or 0)
-    check("날짜 사이 간격을 화면 높이에 맞춰 계산해 넣음 (26px 보다 넓고 200px 이하)",
-          26 < gapv <= 200, ph["gap"])
+    check("v59: 날짜 사이 간격이 촘촘하게 고정 (24~32px)", 24 <= gapv <= 32, ph["gap"])
     check("사진첩 목록에만 스크롤 맞춤(photo-snap)이 걸려 있음",
           "photo-snap" in ph["cls"], ph["cls"])
     page.screenshot(path=os.path.join(SHOT, "photo-v57-3days.png"))
@@ -419,8 +418,9 @@ with sync_playwright() as p:
     page.locator("#s-photo .pc-toggle").click()
     page.wait_for_timeout(800)
     back = photo_state(page)
-    check("목록으로 돌아오면 다시 날짜 3개 맞춤",
-          "photo-snap" in back["cls"] and back["whole"] == 3, (back["cls"], back["whole"]))
+    check("목록으로 돌아오면 다시 촘촘 맞춤 (photo-snap · 잘린 날짜 없음)",
+          "photo-snap" in back["cls"] and back["whole"] >= 3
+          and back["overlapping"] == back["whole"], (back["cls"], back["whole"]))
 
     # ==================================================================
     # 9. 다크 모드 · 오류
@@ -430,7 +430,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     tab(page, 3, 900)
     dk = photo_state(page)
-    check("다크 모드에서도 날짜 3개 맞춤 그대로", dk["whole"] == 3, dk["whole"])
+    check("다크 모드에서도 촘촘 맞춤 그대로 (온전한 날짜 3개 이상)", dk["whole"] >= 3, dk["whole"])
     page.screenshot(path=os.path.join(SHOT, "photo-v57-3days-dark.png"))
     tab(page, 1, 900)
     dkc = cal_state(page)

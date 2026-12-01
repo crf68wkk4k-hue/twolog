@@ -1,6 +1,6 @@
 """투로그 v58 확인 — 홈 위젯 설정(켜기/끄기·순서) + My 탭 개편(가로 커플 · 프로필·기념일 · 잠금·보관).
 
-1) 버전: sw.js 캐시 twolog-v58 · APP_VERSION v58 · My 탭 「버전 v58」
+1) 버전: sw.js 캐시 twolog-v59 · APP_VERSION v59 · My 탭 「버전 v59」
 2) 홈 위젯 설정 열기 — 홈 오른쪽 위 톱니바퀴(data-act="openHomeWidgets") → 「홈 위젯 설정」 시트
    · 위젯 5종(디데이 · 기념일 / 다가오는 일정 / 이번 달 지출 / 최근 사진 / 미완료 투두)
    · 기본은 «디데이 · 기념일»·«다가오는 일정»만 켜짐
@@ -219,9 +219,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v59", 'const VERSION = "twolog-v59"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v59"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v57 문자열이 남아 있지 않음",
           "twolog-v57" not in sw and 'APP_VERSION = "v57"' not in app_js)
@@ -408,7 +408,7 @@ with sync_playwright() as p:
     }""")
     tab(page, 4, 800)
     me = page.evaluate(MY_STATE)
-    check("My 탭 맨 위에 「버전 v58」", me["ver"].strip() == "버전 v58", me["ver"])
+    check("My 탭 맨 위에 「버전 v59」", me["ver"].strip() == "버전 v59", me["ver"])
     check("하단 탭 이름이 「설정」 (My → 설정) · 화면 제목도 「설정」",
           me["tabs"] == ["홈", "캘린더", "노트", "사진첩", "설정"] and me["h1"] == "설정",
           (me["tabs"], me["h1"]))

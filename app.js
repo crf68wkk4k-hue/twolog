@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v58";
+  var APP_VERSION = "v59";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -5273,7 +5273,7 @@
     var atBottom = !!(scr0 && (scr0.scrollHeight - scr0.scrollTop - scr0.clientHeight) < 48);
     h += '<div class="pbody"><div class="pdays">' + daysHtml + "</div></div>";
     $("#s-photo").innerHTML = h;
-    /* v57: 한 화면에 날짜 3개만 — 간격을 계산해 3개 묶음이 화면 가운데에 꼭 맞게 */
+    /* v57: 한 화면에 «잘리지 않은 날짜»만 — v59: 촘촘한 26px 간격 그대로 */
     photoSnap(true);
     photoFitDays();
     if (photoToBottom || atBottom) photoListToBottom();
@@ -5281,18 +5281,26 @@
   }
 
   /* ======================================================================
-     v57: 사진첩 기본 목록 — «한 화면에 날짜 3개» (IMG_4787)
+     v57: 사진첩 기본 목록 — «잘리지 않은 날짜만 한 화면에» (IMG_4787)
+     v59: 간격은 촘촘하게 26px 고정 — 화면을 채우려고 간격을 늘리지 않아요(IMG_4798).
      ----------------------------------------------------------------------
-     날짜 블록은 사진 3장(정사각형) + 머리글이라 높이가 모두 같아요. 그래서 위 아이콘 줄
-     아래부터 탭바 위까지의 높이에서 3개 블록을 뺀 나머지를 날짜 사이 간격으로 나누면,
-     들어왔을 때 가장 최근 날짜 3개가 화면에 꼭 차고 그 위의 옛 날짜는 잘려 보이지 않아요.
-     날짜가 3개보다 적으면 지금처럼 가운데에 모아 둡니다(간격 26px).
+     날짜 블록은 사진 3장(정사각형) + 머리글이라 높이가 모두 같아요. 그래서 아이콘 줄
+     아래부터 탭바 위까지의 높이에 «꼭 들어가는 날짜 수»를 세어, 그만큼만 온전히 보이게
+     목록 끝 여백을 맞춥니다. 지난 날짜는 위로 스크롤하면 차례로 올라옵니다.
+     날짜가 화면에 다 들어가면 지금처럼 세로 가운데에 모아 둡니다(간격 26px).
      ====================================================================== */
   function photoSnap(on) {
     var scr = document.getElementById("screens");
     if (scr) scr.classList.toggle("photo-snap", !!on);
   }
 
+  /* v59: 날짜 사이 간격은 «촘촘하게» 26px 로 고정 — 화면 높이에 맞춰 늘리지 않습니다(IMG_4798).
+     간격만 좁히고 그대로 두면, 맨 아래로 스크롤했을 때 지난 날짜가 화면 위쪽에 잘려 걸쳐요.
+     그래서 «화면에 꼭 다 들어가는 날짜 수»만큼만 보이도록 목록 끝에 여백을 두어,
+     보이는 날짜는 모두 온전히 보이고 위로 스크롤하면 지난 날짜가 차례로 올라오게 합니다.
+     날짜가 화면에 다 들어가면(3개 이하) 지금처럼 세로 가운데에 모아 둡니다. */
+  var PHOTO_DAY_GAP = 26;    /* v59: 날짜 블록 사이 — 24~28px 사이의 촘촘한 간격 */
+  var PHOTO_BODY_PAD = 10;   /* styles.css 의 #s-photo .pbody 아래 여백 기본값 */
   function photoFitDays() {
     var scr = document.getElementById("screens");
     var sec = document.getElementById("s-photo");
@@ -5304,16 +5312,23 @@
     if (!hdr || !body || !pdays || !days.length) return;
     var px = function (v) { return parseFloat(v) || 0; };
     var csB = getComputedStyle(body), csS = getComputedStyle(scr);
-    /* 아이콘 줄 아래 ~ 화면 아래(탭바·바깥 여백) 사이에 쓸 수 있는 높이 */
-    var avail = scr.clientHeight - hdr.offsetHeight - px(csB.paddingTop) - px(csB.paddingBottom) - px(csS.paddingBottom);
+    /* 아이콘 줄 아래 ~ 화면 아래(탭바·바깥 여백) 사이에 쓸 수 있는 높이
+       (아래 여백은 우리가 직접 넣으므로 늘 기본값으로 계산해요) */
+    var avail = scr.clientHeight - hdr.offsetHeight - px(csB.paddingTop) - PHOTO_BODY_PAD - px(csS.paddingBottom);
     /* 날짜 블록 높이 — 모두 같은 모양이라 마지막(지금 그린) 블록으로 재요 */
     var blockH = days[days.length - 1].offsetHeight;
-    var gap = 26;
-    if (days.length >= 3 && blockH > 0) {
-      gap = Math.round((avail - 3 * blockH) / 2);
-      gap = Math.max(18, Math.min(gap, 200));
+    var gap = PHOTO_DAY_GAP;
+    var padB = PHOTO_BODY_PAD;
+    if (blockH > 0) {
+      var step = blockH + gap;
+      var fit = Math.max(1, Math.floor((avail + gap) / step));
+      if (fit < days.length) {
+        /* 화면에 다 못 들어가는 만큼은 목록 끝 여백으로 — 잘려 걸치는 날짜가 없게 */
+        padB = Math.max(PHOTO_BODY_PAD, Math.round(avail - (fit * blockH + (fit - 1) * gap)));
+      }
     }
     pdays.style.setProperty("--pday-gap", gap + "px");
+    body.style.paddingBottom = padB + "px";
     /* 화면 밖 날짜 블록의 «자리 잡아 두기» 높이도 실제 높이로 — 스크롤이 튀지 않게 */
     if (blockH > 0) pdays.style.setProperty("--pday-h", blockH + "px");
   }

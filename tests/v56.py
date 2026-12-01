@@ -1,6 +1,6 @@
 """투로그 v56 확인 — 홈 맨 위 왼쪽의 「투로그 (twolog)」 글씨를 지우고, 오른쪽 두 아이콘은 그대로.
 
-1) 버전: sw.js 캐시 twolog-v58 · APP_VERSION v58 · My 탭 「버전 v58」 · 예전 v55 문자열 없음
+1) 버전: sw.js 캐시 twolog-v59 · APP_VERSION v59 · My 탭 「버전 v59」 · 예전 v55 문자열 없음
 2) 홈 맨 위 왼쪽에 「투로그」·「(twolog)」 글씨가 없음 (IMG_4786)
    · .brand b 0개 · .brand .bw 0개 · .brand 안 텍스트 비어 있음 · body 어디에도 브랜드 글씨 없음(홈 화면 안)
 3) 오른쪽 두 아이콘은 자리·간격 그대로
@@ -151,9 +151,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v59", 'const VERSION = "twolog-v59"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v59"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v55 문자열이 남아 있지 않음",
           "twolog-v55" not in sw and 'APP_VERSION = "v55"' not in app_js)
@@ -165,7 +165,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v58」", ver.strip() == "버전 v58", ver)
+    check("My 탭 맨 위에 「버전 v59」", ver.strip() == "버전 v59", ver)
     tab(page, 0, 620)
 
     # ==================================================================
