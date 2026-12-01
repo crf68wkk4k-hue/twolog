@@ -1,6 +1,6 @@
 """투로그 v57 확인 — 캘린더 탭은 늘 「한 달 보기」부터 + 사진첩 목록은 한 화면에 날짜 3개.
 
-1) 버전: sw.js 캐시 twolog-v59 · APP_VERSION v59 · My 탭 「버전 v59」
+1) 버전: sw.js 캐시 twolog-v60 · APP_VERSION v60 · My 탭 「버전 v60」
 2) 하단 「캘린더」 탭 → 기본 한 달 달력 (IMG_4788)
    · #s-cal 에 .cal-cont 없음 · .cal 그리드 · .daypanel(그날 일정) · #calScrollWrap 없음 · 달력 아이콘 꺼짐
    · 헤더는 이번 달 · 고른 날은 오늘
@@ -208,9 +208,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v59", 'const VERSION = "twolog-v59"' in sw,
+    check("sw.js 캐시 버전 twolog-v60", 'const VERSION = "twolog-v60"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v59", 'var APP_VERSION = "v59"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v60"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v56 문자열이 남아 있지 않음",
           "twolog-v56" not in sw and 'APP_VERSION = "v56"' not in app_js)
@@ -227,7 +227,7 @@ with sync_playwright() as p:
     TODAY = D["today"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v59」", ver.strip() == "버전 v59", ver)
+    check("My 탭 맨 위에 「버전 v60」", ver.strip() == "버전 v60", ver)
 
     # ==================================================================
     # 2. 캘린더 탭 → 기본 한 달 보기 (IMG_4788)

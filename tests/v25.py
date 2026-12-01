@@ -108,9 +108,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     sync_src = page.request.get(URL + "sync.js").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v60"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:1])
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js)
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v60"' in app_js)
     check("sync.js CONFIG.supabaseUrl 반영", PROJ in sync_src,
           [l.strip() for l in sync_src.splitlines() if "supabaseUrl:" in l][:1])
     check("sync.js CONFIG.supabaseAnonKey 반영(publishable)", PUB_KEY in sync_src)
@@ -219,7 +219,7 @@ with sync_playwright() as p:
               offline: /오프라인/.test(s.innerText),
               code: (window.TwoLogStore.couple.myCode() || '')};
     })()""")
-    check("My 탭 맨 윗줄 「버전 v58」", "v58" in my["ver"], my["ver"])
+    check("My 탭 맨 윗줄 「버전 v60」", "v58" in my["ver"], my["ver"])
     check("My 탭에 가입 이메일 표시", EMAIL in my["txt"], my["txt"][:120])
     # v58: My 탭의 «동기화» 카드는 없어지고(이 폰에만 저장) 커플 카드로 정리됐습니다
     check("v58: My 탭에 동기화 카드가 없고 커플 카드·계정 표시가 있음",

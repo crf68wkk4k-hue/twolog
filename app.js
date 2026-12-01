@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v59";
+  var APP_VERSION = "v60";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -78,7 +78,14 @@
     marker: svg('<path d="M5 19.5h14"/><path d="M6.8 15.6 13.7 8.7a1.9 1.9 0 0 1 2.7 0l1.5 1.5a1.9 1.9 0 0 1 0 2.7l-6.9 6.9-3.6.9.9-3.6z"/>', 19),
     eraser: svg('<path d="M4.5 15.6 12 8.1a2 2 0 0 1 2.8 0l3.6 3.6a2 2 0 0 1 0 2.8l-3.7 3.7H8.7z"/><path d="M4.5 19.6h15"/>', 19),
     /* v45: 지출·정산 시트 — 고친 항목 지우기 */
-    trash: svg('<path d="M4.6 7h14.8M9.4 7V5.3h5.2V7"/><path d="M6.8 7l.9 12.3a1.5 1.5 0 0 0 1.5 1.4h5.6a1.5 1.5 0 0 0 1.5-1.4L17.2 7"/>', 19)
+    trash: svg('<path d="M4.6 7h14.8M9.4 7V5.3h5.2V7"/><path d="M6.8 7l.9 12.3a1.5 1.5 0 0 0 1.5 1.4h5.6a1.5 1.5 0 0 0 1.5-1.4L17.2 7"/>', 19),
+    /* v60: 설정 화면 메뉴 — 이모지 대신 탭바와 같은 얇은 선 아이콘 */
+    lock: svg('<rect x="4.9" y="10.5" width="14.2" height="9.7" rx="2"/><path d="M8.3 10.5V8a3.7 3.7 0 0 1 7.4 0v2.5"/><path d="M12 14.4v1.9"/>', 20),
+    doc: svg('<path d="M6.4 3.4h7.1l4.1 4.1v13.1H6.4z"/><path d="M13.3 3.5v4.2h4.2"/><path d="M9.1 12.3h5.8M9.1 15.9h5.8"/>', 20),
+    bell: svg('<path d="M6.5 16.7V11a5.5 5.5 0 0 1 11 0v5.7"/><path d="M4.7 16.7h14.6"/><path d="M10.2 19.5a2 2 0 0 0 3.6 0"/>', 20),
+    logout: svg('<path d="M14.3 4.7H5.6v14.6h8.7"/><path d="M12.4 12h7.2"/><path d="M16.6 8.9l3.1 3.1-3.1 3.1"/>', 20),
+    unlink: svg('<path d="M12 19.8s-7.1-4.4-7.1-9.2A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.1 3.1c0 1.2-.3 2.3-.9 3.4"/><path d="M4.6 4.7l14.8 14.8"/>', 20),
+    info: svg('<circle cx="12" cy="12" r="8.4"/><path d="M12 11.2v5.3"/><circle cx="12" cy="8.1" r=".95" fill="currentColor" stroke="none"/>', 20)
   };
   var STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.86 5.94 6.54.9-4.77 4.55 1.18 6.5L12 17.6l-5.81 3.09 1.18-6.5L2.6 9.64l6.54-.9z"/></svg>';
 
@@ -7331,7 +7338,7 @@
     return on.length ? on.length + "개 켜짐 · " + on.map(function (n) { return n.n.replace(" 알림", ""); }).join(" · ") : "모두 꺼짐";
   }
 
-  /* My 탭의 메뉴 줄 (누르면 안으로 들어가기) */
+  /* My 탭의 메뉴 줄 (누르면 안으로 들어가기) — v60 부터 설정 화면은 setRow() 를 씁니다 */
   function menuRow(act, icon, title, sub) {
     return '<button type="button" class="menu-row" data-act="' + act + '">' +
       '<span class="mi" aria-hidden="true">' + icon + "</span>" +
@@ -7375,7 +7382,7 @@
   function notifSheetHtml() {
     return sheetHead("알림 설정") +
       '<p class="sheet-sub">필요한 알림만 골라서 켜 두세요.</p>' +
-      '<div class="list" style="margin:0">' + notifRows() + "</div>" +
+      '<div class="set-group" style="margin:0">' + notifRows() + "</div>" +
       '<p class="cp-note">알림 설정은 이 기기에 저장돼요. 브라우저 알림을 허용해 두면 그대로 이어서 써요.</p>' +
       '<button class="btn-primary" data-close="1">완료</button>';
   }
@@ -7404,9 +7411,46 @@
       (bits.length ? " · " + bits.join(" · ") : "") + "</div>";
   }
 
+  /* v60: 이메일은 앞 3글자만 남기고 가려요 — 5_clock@naver.com → 5_c***@naver.com */
+  function maskEmail(em) {
+    var s = String(em || "").trim();
+    var at = s.indexOf("@");
+    if (at < 1) return s;
+    return s.slice(0, Math.min(3, at)) + "***" + s.slice(at);
+  }
+
+  /* v60: iOS 설정처럼 — 섹션 제목 + 둥근 그룹 카드 한 장 안에 여러 줄 */
+  function setSec(title, more) {
+    return '<div class="sec"><h2>' + title + "</h2>" +
+      (more ? '<span class="more">' + more + "</span>" : "") + "</div>";
+  }
+
+  /* 설정 카드 한 줄 — 오른쪽은 기본이 › , opt.right 로 값·토글을 넣어요 */
+  function setRow(act, icon, title, sub, opt) {
+    opt = opt || {};
+    var tag = act ? "button" : "div";
+    return "<" + tag + (act ? ' type="button"' : "") + ' class="menu-row' + (act ? " tap" : "") +
+      (opt.cls ? " " + opt.cls : "") + '"' + (act ? ' data-act="' + act + '"' : "") + ">" +
+      '<span class="mi" aria-hidden="true">' + icon + "</span>" +
+      '<span class="mb"><span class="mt">' + esc(title) + "</span>" +
+      (sub ? '<span class="ms">' + sub + "</span>" : "") + "</span>" +
+      (opt.right != null ? opt.right : (act ? '<span class="mc" aria-hidden="true">›</span>' : "")) +
+      "</" + tag + ">";
+  }
+
+  /* v60: 켜고 끄는 항목은 › 대신 토글 스위치 — 줄 어디를 눌러도 바뀌어요 */
+  function lockRow() {
+    var on = lockOn();
+    return '<button type="button" class="menu-row tap lock-row" data-act="lockToggle" role="switch"' +
+      ' aria-checked="' + (on ? "true" : "false") + '" aria-label="화면 잠금 ' + (on ? "끄기" : "켜기") + '">' +
+      '<span class="mi" aria-hidden="true">' + IC.lock + "</span>" +
+      '<span class="mb"><span class="mt">화면 잠금</span><span class="ms">' +
+      (on ? "켜짐 · 4자리 비밀번호로 확인" : "꺼짐 · 앱을 열 때 4자리로 확인") + "</span></span>" +
+      '<span class="tgl' + (on ? " on" : "") + '" aria-hidden="true"><i></i></span></button>';
+  }
+
   function renderSet() {
     var c = S.couple, li = S.link || {};
-    var remote = !!(Store && Store.mode === "remote");
     var acct = (S.auth || {});
     var h = '<header class="hdr' + capCls("set") + '"' + capStyle("set") + ' data-pg="set"><div><h1>설정</h1></div>' +
       '<span class="app-ver" title="투로그 버전">버전 ' + APP_VERSION + "</span></header>";
@@ -7414,15 +7458,16 @@
     /* ---- 1. 계정 및 커플 연결 ----
        v58: 세로 두 줄 대신 «내 프사 · 하트 · 상대 프사»를 가로로 나란히 놓았습니다.
        프사를 누르면 그 사람 프로필(사진·닉네임·컬러) 시트가 열리고,
-       가운데 하트를 누르면 커플 연결 시트(초대 코드)가 열려요. */
-    h += '<div class="sec"><h2>계정 및 커플 연결</h2><span class="more">' + (li.connected ? "연결됨" : "미연결") + "</span></div>";
-    h += '<div class="couple-card" data-linked="' + (li.connected ? "1" : "0") + '">';
+       가운데 하트를 누르면 커플 연결 시트(초대 코드)가 열려요.
+       v60: 카드 테두리를 둥글게 하고 프로필 · 기념일 줄을 같은 카드 안 한 줄로 넣었어요. */
+    h += setSec("계정 및 커플 연결", li.connected ? "연결됨" : "미연결");
+    h += '<div class="couple-card set-group" data-linked="' + (li.connected ? "1" : "0") + '">';
     h += '<div class="cc-row">';
-    /* 나 — 내 프사·이름. 누르면 내 프로필 편집 */
+    /* 나 — 내 프사·이름. 누르면 내 프로필 편집. v60: 이메일은 앞 3글자만 */
     h += '<button type="button" class="cc-side" data-act="personSheet" data-who="me" aria-label="' + esc(c.me) + ' 프로필">' +
       '<span class="cc-av' + (avPic("me") ? " pic" : "") + '" style="background:' + avColor("me") + '">' + avInner("me") + "</span>" +
       '<span class="cc-nm">' + esc(c.me) + "</span>" +
-      '<span class="cc-sub">' + (remote && acct.email ? esc(acct.email) : "나") + "</span></button>";
+      '<span class="cc-sub">' + (acct.email ? esc(maskEmail(acct.email)) : "나") + "</span></button>";
     /* 가운데 — 연결됐으면 하트(커플 연결 설정), 아직이면 「연결하기」 */
     h += li.connected
       ? '<button type="button" class="cc-heart" data-act="linkSheet" aria-label="커플 연결 설정">🤎</button>'
@@ -7433,39 +7478,52 @@
       ' aria-label="' + esc(c.you) + ' 프로필">' +
       '<span class="cc-av' + (avPic("you") ? " pic" : "") + '" style="background:' + avColor("you") + '">' + avInner("you") + "</span>" +
       '<span class="cc-nm">' + esc(c.you) + "</span>" +
-      '<span class="cc-sub">' + (li.connected
+      '<span class="cc-sub cc-cap">' + (li.connected
         ? (canEditAvatar("you") ? "커플 연결됨" : "사진은 " + esc(c.you) + " 폰에서")
         : "초대 코드로 연결") + "</span></button>";
     h += "</div>";
-    /* 프로필 · 기념일 설정 — 커플 카드 바로 아래에서 기존 시트(프로필 편집 · 기념일 & 생일)로 */
-    h += '<button type="button" class="cc-set" data-act="openDday">' +
-      '<span class="cc-set-b"><span class="cc-set-t">프로필 · 기념일 설정</span>' +
-      '<span class="cc-set-d">우리의 시작 · 상단 문구 · 두 사람 프로필 · 기념일</span></span>' +
-      '<span class="mc" aria-hidden="true">›</span></button>';
+    /* 프로필 · 기념일 설정 — 같은 카드 안 한 줄 (얇은 구분선으로 나눔) */
+    h += setRow("openDday", IC.person, "프로필 · 기념일 설정",
+      "우리의 시작 · 상단 문구 · 두 사람 프로필 · 기념일");
     h += "</div>";
 
-    /* ---- 2. 잠금 · 보관 (v58: 화면 잠금과 기록 PDF 보내기를 한 시트로) ---- */
+    /* ---- 2. 잠금 · 보관 (v58: 화면 잠금과 기록 PDF 보내기를 한 시트로 / v60: 둥근 카드) ---- */
     h += '<div class="my-gap"></div>';
-    h += '<div class="sec"><h2>잠금 · 보관</h2></div>' +
-      '<div class="list">' + menuRow("lockArchiveSheet", "🔒", "잠금 · 보관",
+    h += setSec("잠금 · 보관");
+    h += '<div class="set-group">' +
+      setRow("lockArchiveSheet", IC.lock, "잠금 · 보관",
         lockOn() ? "화면 잠금 켜짐 · 기록 PDF 보내기" : "화면 잠금 · 기록 PDF 보내기") + "</div>";
 
     /* ---- 3. 꾸미기 ---- */
     h += '<div class="my-gap"></div>';
-    h += '<div class="sec"><h2>꾸미기</h2></div>';
-    h += '<div class="list">' + menuRow("openThemeManager", "🎨", "테마 관리", themeSummary()) + "</div>";
+    h += setSec("꾸미기");
+    h += '<div class="set-group">' + setRow("openThemeManager", IC.palette, "테마 관리", themeSummary()) + "</div>";
     /* v35: 모드·색·폰트는 각자 폰에만 */
     h += '<div class="set-hint" style="margin:8px 20px 0">화면 모드·컬러·폰트는 이 폰에만 저장돼요.</div>';
 
     /* ---- 4. 알림 설정 ---- */
     h += '<div class="my-gap"></div>';
-    h += '<div class="sec"><h2>알림 설정</h2></div>';
-    h += '<div class="list">' + menuRow("openNotifSheet", "🔔", "알림 설정", notifSummary()) + "</div>";
+    h += setSec("알림 설정");
+    h += '<div class="set-group">' + setRow("openNotifSheet", IC.bell, "알림 설정", notifSummary()) + "</div>";
     h += '<div class="set-hint" style="margin:10px 20px 0">알림 설정은 이 기기에 저장돼요. 브라우저 알림을 허용해 두면 다음 업데이트에서 그대로 이어서 쓸 수 있어요.</div>';
 
-    /* ---- 5. 로그아웃 (맨 아래) ---- */
-    h += '<div style="margin:22px 20px 0"><button class="set-btn warn" data-act="logout" style="width:100%;height:46px">로그아웃</button></div>';
-    h += '<div style="height:26px"></div>';
+    /* ---- 5. 계정 관리 (v60: 맨 아래 iOS 그룹 카드 안에 로그아웃 · 커플 연결 해제) ---- */
+    h += '<div class="my-gap"></div>';
+    h += setSec("계정 관리");
+    h += '<div class="set-group">' +
+      setRow("logout", IC.logout, "로그아웃", "이 기기에서만 로그아웃해요") +
+      (li.connected ? setRow("unlink", IC.unlink, "커플 연결 해제", "연결을 끊어요 · 기록은 남아요", { cls: "danger" }) : "") +
+      "</div>";
+
+    /* ---- 6. 앱 정보 (v60: 버전 · 문의하기) ---- */
+    h += '<div class="my-gap"></div>';
+    h += setSec("앱 정보");
+    h += '<div class="set-group">' +
+      setRow("", IC.info, "버전", "", { right: '<span class="val" aria-hidden="true">' + esc(APP_VERSION) + "</span>" }) +
+      setRow("inquirySheet", IC.chat, "문의하기", "불편한 점 · 바라는 점 보내기") +
+      "</div>";
+
+    h += '<div style="height:22px"></div>';
     h += '<p class="cp-note" style="text-align:center;padding:0 24px">' + installHint() + "</p>";
     h += '<div style="height:26px"></div>';
     $("#s-set").innerHTML = h;
@@ -7473,14 +7531,30 @@
 
   /* ==========================================================================
      v58: My 탭 «잠금 · 보관» 시트 — 화면 잠금(4자리)과 기록 PDF 보내기를 한 곳에
+     v60: 둥근 그룹 카드 한 장에 두 줄 / 화면 잠금은 › 대신 토글 스위치
      ========================================================================== */
   function formLockArchive() {
     return sheetHead("잠금 · 보관") +
-      '<div class="list" style="margin:0">' +
-      menuRow("exportSheet", "📄", "기록 PDF 보내기", "이번 달 · 올해 · 전체") +
-      menuRow("lockSheet", "🔒", "화면 잠금", lockOn() ? "켜짐 · 4자리 비밀번호" : "꺼짐") +
+      '<div class="set-group" style="margin:0">' +
+      lockRow() +
+      setRow("exportSheet", IC.doc, "기록 PDF 보내기", "이번 달 · 올해 · 전체") +
       "</div>" +
       '<p class="cp-note" style="margin-top:14px">기간을 골라 기록장을 인쇄 창으로 열어 PDF 로 저장하거나, 앱을 열 때 4자리 비밀번호를 먼저 확인하게 할 수 있어요. 비밀번호는 이 기기에만 저장돼요.</p>' +
+      '<div style="height:10px"></div><button class="btn-line" data-close="1">닫기</button>';
+  }
+
+  /* ==========================================================================
+     v60: 「문의하기」 — 적은 내용을 복사해 두 사람에게 바로 보낼 수 있게
+     ========================================================================== */
+  function formInquiry() {
+    return sheetHead("문의하기") +
+      '<p class="sheet-sub">불편한 점이나 바라는 점을 적어 주세요. 「복사하기」를 누르면 앱 버전과 함께 복사돼요.</p>' +
+      '<form class="form" id="inquiryForm" style="margin-top:12px">' +
+      '<div class="f"><label>문의 내용</label>' +
+      '<textarea class="field" name="body" placeholder="예) 사진첩에서 사진이 두 장만 보여요"></textarea></div>' +
+      '<button class="btn-primary" type="submit">복사하기</button></form>' +
+      '<p class="cp-note" style="margin-top:14px">복사한 내용을 ' + esc((S.couple || {}).me || "") + " · " + esc((S.couple || {}).you || "") +
+      "에게 카카오톡으로 보내면 바로 확인해요.</p>" +
       '<div style="height:10px"></div><button class="btn-line" data-close="1">닫기</button>';
   }
 
@@ -7488,6 +7562,7 @@
      v18: My 탭 — 4자리 화면 잠금
      ========================================================================== */
   var lockBuf = "";
+  var lockReturn = "";   /* v60: 잠금 · 보관 시트에서 비밀번호를 정했으면 그 시트로 돌아가기 */
   var LOCK_KEY = "twolog:v1:lock";   /* 잠금은 이 기기에만 — 상대 기기로 PIN 이 넘어가지 않게 */
   function lockCfg() {
     try {
@@ -7802,6 +7877,25 @@
     renderAll();
   }
 
+  /* v60: 확인을 받은 뒤 커플 연결을 실제로 끊어요 */
+  function doUnlink() {
+    var done = function () {
+      S.link = S.link || {};
+      S.link.connected = false;
+      S.link.partnerCode = "";
+      save(); closeSheet(); renderAll(); toast("커플 연결을 해제했어요");
+    };
+    if (Store && Store.mode === "remote") {
+      toast("연결을 해제하는 중…");
+      Store.couple.leave().then(function (res) {
+        if (res && res.error) { toast("해제하지 못했어요"); return; }
+        done();
+      }).catch(function () { toast("해제하지 못했어요"); });
+      return;
+    }
+    done();
+  }
+
   /* ------------------------------------------------------------------ actions */
   document.addEventListener("click", function (ev) {
     var closeEl = ev.target.closest("[data-close]");
@@ -7822,6 +7916,22 @@
 
     /* v18: 화면 잠금 · 기록 PDF */
     if (act === "lockSheet") { openSheet(formLock()); return; }
+    /* v60: 토글 스위치 — 끼면 4자리 비밀번호 설정, 켜져 있을 때 누르면 끄기 */
+    if (act === "lockToggle") {
+      if (lockOn()) {
+        askConfirm("앱을 열 때 묻던 4자리 비밀번호를 끌게요. 기록은 그대로 남아요.", "잠금 끄기", function () {
+          lockSave({ on: false, pin: "" });
+          hideLock();
+          renderSet();
+          toast("화면 잠금을 껐어요");
+        }, "화면 잠금 끄기");
+        return;
+      }
+      /* 잠금 · 보관 시트에서 켰으면, 비밀번호를 정한 뒤 그 시트로 돌아와요 */
+      lockReturn = (sheet && sheet.querySelector('[data-act="lockToggle"]')) ? "archive" : "";
+      openSheet(formLock());
+      return;
+    }
     if (act === "lockKey") { lockKey(el.getAttribute("data-k")); return; }
     if (act === "lockOff") {
       var cIn = sheet.querySelector('#lockForm input[name="cur"]');
@@ -7892,8 +8002,10 @@
     if (act === "hwGoTodo") { S.ui.seg = "todo"; go("diary", { keepSeg: true }); return; }
     if (act === "hwGoPhoto") { go("photo"); return; }
 
-    /* v58: My 탭 「잠금 · 보관」 — 화면 잠금과 기록 PDF 보내기를 한 시트에 */
+    /* v60: 「잠금 · 보관」 시트 — 둥근 카드에 화면 잠금(토글) · 기록 PDF 보내기 */
     if (act === "lockArchiveSheet") { openSheet(formLockArchive(), null); return; }
+    /* v60: 「문의하기」 — 적은 내용을 복사해 두 사람에게 보내기 */
+    if (act === "inquirySheet") { openSheet(formInquiry(), null); return; }
 
     if (act === "fmt") {
       var fmtVal = el.getAttribute("data-fmt") === "Y" ? "Y" : "D";
@@ -8720,19 +8832,11 @@
       return;
     }
 
-    if (act === "unlink") {
-      if (Store && Store.mode === "remote") {
-        toast("연결을 해제하는 중…");
-        Store.couple.leave().then(function (res) {
-          if (res && res.error) { toast("해제하지 못했어요"); return; }
-          S.link.connected = false;
-          save(); closeSheet(); renderAll(); toast("커플 연결을 해제했어요");
-        }).catch(function () { toast("해제하지 못했어요"); });
-        return;
-      }
-      S.link.connected = false;
-      S.link.partnerCode = "";
-      save(); closeSheet(); renderAll(); toast("커플 연결을 해제했어요"); return;
+    if (act === "unlink" || act === "unlinkAsk") {
+      /* v60: 바로 끊지 않고 한 번 물어본 뒤에 해제해요 */
+      askConfirm("커플 연결을 해제하면 두 사람의 기록을 함께 보지 못해요. 지금까지 쌓인 기록은 지워지지 않고 그대로 남아요.",
+        "연결 해제", doUnlink, "커플 연결 해제");
+      return;
     }
 
     if (act === "pickOwner") {
@@ -9474,8 +9578,26 @@
       if (!/^\d{4}$/.test(nPin)) { toast("숫자 4자리로 정해 주세요"); return; }
       if (nPin !== nPin2) { toast("두 번 적은 숫자가 달라요"); return; }
       lockSave({ on: true, pin: nPin });
-      closeSheet(); renderSet();
+      closeSheet();
+      if (lockReturn === "archive") {
+        lockReturn = "";
+        renderSet();
+        openSheet(formLockArchive(), null);
+        toast(wasOn ? "비밀번호를 바꿨어요" : "화면 잠금을 켰어요");
+        return;
+      }
+      renderSet();
       toast(wasOn ? "비밀번호를 바꿨어요" : "화면 잠금을 켰어요");
+      return;
+    }
+
+    /* v60: 문의하기 — 적은 내용과 앱 버전을 함께 복사 */
+    if (ev.target.id === "inquiryForm") {
+      ev.preventDefault();
+      var infFd = new FormData(ev.target);
+      var infTxt = String(infFd.get("body") || "").trim();
+      if (!infTxt) { toast("문의할 내용을 적어 주세요"); return; }
+      copyText(infTxt + "\n\n— 투로그 " + APP_VERSION + " · " + today, "문의 내용을 복사했어요");
       return;
     }
 

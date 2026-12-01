@@ -184,9 +184,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v60"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js,
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v60"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("sw.js 캐시 목록 이름이 shell-twolog-v58", 'const SHELL = "shell-" + VERSION' in sw)
     check("예전 칩 줄 + 스타일(.lst-new)은 남아 있지 않음", ".lst-new" not in css)

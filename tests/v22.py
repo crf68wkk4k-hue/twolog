@@ -85,10 +85,10 @@ with sync_playwright() as p:
     # ---------------- 0. 서비스워커 캐시 버전 ----------------
     sw = page.request.get(URL + "sw.js").text()
     # v24: 캐시 버전은 배포마다 올라가므로 v24 으로
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v60"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:2])
     app_js = page.request.get(URL + "app.js").text()
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js)
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v60"' in app_js)
 
     # 예시 데이터로 한 번 열어 상태를 만들고, 저장되는 일반 모드로 옮겨요
     page.goto(URL + "?demo=1", wait_until="networkidle")

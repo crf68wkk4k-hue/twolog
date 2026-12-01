@@ -1,6 +1,6 @@
 """투로그 v58 확인 — 홈 위젯 설정(켜기/끄기·순서) + My 탭 개편(가로 커플 · 프로필·기념일 · 잠금·보관).
 
-1) 버전: sw.js 캐시 twolog-v59 · APP_VERSION v59 · My 탭 「버전 v59」
+1) 버전: sw.js 캐시 twolog-v60 · APP_VERSION v60 · My 탭 「버전 v60」
 2) 홈 위젯 설정 열기 — 홈 오른쪽 위 톱니바퀴(data-act="openHomeWidgets") → 「홈 위젯 설정」 시트
    · 위젯 5종(디데이 · 기념일 / 다가오는 일정 / 이번 달 지출 / 최근 사진 / 미완료 투두)
    · 기본은 «디데이 · 기념일»·«다가오는 일정»만 켜짐
@@ -219,9 +219,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v59", 'const VERSION = "twolog-v59"' in sw,
+    check("sw.js 캐시 버전 twolog-v60", 'const VERSION = "twolog-v60"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v59", 'var APP_VERSION = "v59"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v60"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v57 문자열이 남아 있지 않음",
           "twolog-v57" not in sw and 'APP_VERSION = "v57"' not in app_js)
@@ -408,7 +408,7 @@ with sync_playwright() as p:
     }""")
     tab(page, 4, 800)
     me = page.evaluate(MY_STATE)
-    check("My 탭 맨 위에 「버전 v59」", me["ver"].strip() == "버전 v59", me["ver"])
+    check("My 탭 맨 위에 「버전 v60」", me["ver"].strip() == "버전 v60", me["ver"])
     check("하단 탭 이름이 「설정」 (My → 설정) · 화면 제목도 「설정」",
           me["tabs"] == ["홈", "캘린더", "노트", "사진첩", "설정"] and me["h1"] == "설정",
           (me["tabs"], me["h1"]))
@@ -486,6 +486,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(450)
 
     # 9-2. 잠금 · 보관 → 기록 PDF 보내기 · 화면 잠금
+    #      (v60: 화면 잠금은 › 대신 토글 스위치 — 켜면 기존 4자리 잠금 설정 시트가 열린다)
     page.locator('#s-set [data-act="lockArchiveSheet"]').click()
     page.wait_for_timeout(600)
     la = page.evaluate("""() => {
@@ -495,7 +496,7 @@ with sync_playwright() as p:
         head: (sh.querySelector('.sheet-hd h2') || {}).textContent || '',
         text: sh.innerText,
         pdf: !!sh.querySelector('[data-act="exportSheet"]'),
-        lock: !!sh.querySelector('[data-act="lockSheet"]')
+        lock: !!sh.querySelector('.lock-row .tgl')
       };
     }""")
     check("「잠금 · 보관」을 누르면 시트가 열리고 「기록 PDF 보내기」·「화면 잠금」이 보임",
@@ -511,10 +512,10 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     page.locator('#s-set [data-act="lockArchiveSheet"]').click()
     page.wait_for_timeout(550)
-    page.locator('#sheet [data-act="lockSheet"]').click()
+    page.locator("#sheet .lock-row").click()
     page.wait_for_timeout(600)
     lk = page.evaluate("() => document.getElementById('sheet').innerText")
-    check("「화면 잠금」을 누르면 기존 4자리 잠금 설정 시트가 열림",
+    check("「화면 잠금」 스위치를 켜면 기존 4자리 잠금 설정 시트가 열림",
           "화면 잠금" in lk and "4자리" in lk, lk[:80])
     page.locator("#sheet [data-close]").first.click()
     page.wait_for_timeout(400)

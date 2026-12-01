@@ -139,9 +139,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v60"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v37", 'var APP_VERSION = "v58"' in app_js,
+    check("app.js 버전 상수 v37", 'var APP_VERSION = "v60"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("sw.js 캐시 목록 이름이 shell-twolog-v58", 'const SHELL = "shell-" + VERSION' in sw)
     check("달력 칸(pcell)은 정사각(aspect-ratio)", "aspect-ratio:1/1" in css.replace(" ", "") and ".pcal-grid" in css)

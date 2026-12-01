@@ -1,6 +1,6 @@
 """투로그 v59 확인 — 사진첩 목록의 날짜 블록 위아래 간격을 촘촘하게(26px) + 기록 이름(타이틀) 얇은 글씨체.
 
-1) 버전: sw.js 캐시 twolog-v59 · APP_VERSION v59 · My 탭 「버전 v59」 · 예전 v58 문자열 없음
+1) 버전: sw.js 캐시 twolog-v60 · APP_VERSION v60 · My 탭 「버전 v60」 · 예전 v58 문자열 없음
 2) 사진첩 목록 — 날짜 블록 사이 간격이 24~32px 로 촘촘함 (예전처럼 화면 높이에 맞춰 늘리지 않음)
    · --pday-gap = 26px · 실제 블록 사이 빈틈(rect)도 24~32px
 3) 날짜가 3개(사용자 앨범과 같은 경우)면 세 블록이 화면 세로 가운데에 촘촘히 모임 (IMG_4798)
@@ -181,9 +181,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v59", 'const VERSION = "twolog-v59"' in sw,
+    check("sw.js 캐시 버전 twolog-v60", 'const VERSION = "twolog-v60"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v59", 'var APP_VERSION = "v59"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v60"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v58 문자열이 남아 있지 않음",
           "twolog-v58" not in sw and 'APP_VERSION = "v58"' not in app_js)
@@ -192,7 +192,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1000)
     tab(page, 4, 700)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v59」", ver.strip() == "버전 v59", ver)
+    check("My 탭 맨 위에 「버전 v60」", ver.strip() == "버전 v60", ver)
 
     # ==================================================================
     # 2. 사진첩 — 사용자 앨범과 같은 3날짜: 촘촘한 간격 + 화면 가운데

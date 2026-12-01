@@ -135,9 +135,9 @@ with sync_playwright() as p:
     page = ctx.new_page()
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v60"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:1])
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js)
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v60"' in app_js)
     check("sync.js 에 이전 로직(Store.migrate) 있음",
           "migrateLocal" in page.request.get(URL + "sync.js").text())
     ctx.close()

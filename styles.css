@@ -30,6 +30,7 @@
   --ink:#09090B; --ink-2:#6E6E73; --ink-3:#A6A6AB;   /* v21: 검정을 더 진하고 선명하게 */
   --accent:#D96B52; --accent-soft:#FAEDE8; --accent-deep:#C25C45;
   --sage:#5F6F65; --sage-soft:#EDF1EC;
+  --danger:#D9483B;   /* v60: 설정의 「커플 연결 해제」 같은 빨간 글씨 */
   --r:0px;
   --nm:#6E6E73; --nm-soft:transparent; --nm-line:transparent; --nm-dot:var(--accent);
   --log:var(--ink); --log-soft:var(--surface); --log-line:var(--line); --log-sw:var(--accent);
@@ -868,6 +869,7 @@ html[data-mode="dark"]{
   --accent:#E0765C; --accent-soft:rgba(224,118,92,.16); --accent-deep:#EDA491;
   --sage:#93A79A; --sage-soft:rgba(147,167,154,.16);
   --hol:#FF3B3B;   /* v21: 다크에서도 뚜렷한 빨강 */
+  --danger:#F0705E;
   --nm:#B4B4BA;
 }
 html[data-mode="dark"] body{background:#070708}
@@ -912,6 +914,10 @@ svg [rx]{rx:0}
 #s-diary .lchip{border-radius:12px !important}
 #s-diary .ncard{border-radius:16px !important}
 #s-diary .nc-t.tint{border-radius:8px !important}
+
+/* v60: 설정 화면 — iOS 설정식 둥근 그룹 카드·토글 스위치 (사각 잠금 예외) */
+.set-group,.couple-card{border-radius:14px !important}
+.tgl,.tgl i{border-radius:999px !important}
 
 .av,.set-av,.av-img{border-radius:50% !important}
 .av,.set-av{position:relative; overflow:hidden; aspect-ratio:1/1; flex-shrink:0}
@@ -1175,10 +1181,14 @@ html[data-mode="dark"] .bcard:active{background:#1A1A1C}
 .font-row:active{background:var(--surface-2)}
 
 /* --- My: 알림 토글 --- */
-.tgl{width:38px; height:22px; flex:0 0 38px; position:relative; background:var(--surface-2); border:1px solid var(--line)}
-.tgl i{position:absolute; top:2px; left:2px; width:16px; height:16px; display:block; background:var(--ink-3); transition:left .15s ease, background .15s ease}
-.tgl.on{background:var(--accent-soft); border-color:var(--accent-soft)}
-.tgl.on i{left:18px; background:var(--accent)}
+.tgl{width:44px; height:27px; flex:0 0 44px; position:relative; background:var(--surface-2);
+  border:1px solid var(--line); border-radius:999px; transition:background .18s ease, border-color .18s ease}
+.tgl i{position:absolute; top:2px; left:2px; width:21px; height:21px; display:block; background:#FFFFFF;
+  border-radius:50%; box-shadow:0 1px 2px rgba(28,28,30,.16); transition:left .18s ease, background .18s ease}
+.tgl.on{background:var(--accent); border-color:var(--accent)}
+.tgl.on i{left:19px; background:#FFFFFF}
+html[data-mode="dark"] .tgl{background:#2C2C2E; border-color:#3A3A3E}
+html[data-mode="dark"] .tgl.on{background:var(--accent); border-color:var(--accent)}
 .notif .t{font-size:13px; font-weight:600}
 .notif .m{white-space:normal; line-height:1.45}
 
@@ -1190,14 +1200,24 @@ html[data-mode="dark"] .bcard:active{background:#1A1A1C}
 .set-who-nm,.row .t.set-who-nm{font-size:16px; font-weight:700; letter-spacing:-.025em; line-height:1.25}
 
 /* --- My: 메뉴 줄 (테마 관리 · 알림 설정) --- */
-.menu-row{display:flex; align-items:center; gap:12px; width:100%; padding:15px 15px; border:0; background:none; text-align:left; font:inherit; color:inherit; cursor:pointer}
-.menu-row + .menu-row{border-top:1px solid var(--line-2)}
+.menu-row{display:flex; align-items:center; gap:12px; width:100%; padding:14px 15px; border:0; background:none; text-align:left; font:inherit; color:inherit; cursor:pointer}
+.menu-row + .menu-row{border-top:1px solid var(--line)}
 .menu-row:active{background:var(--surface-2)}
-.menu-row .mi{font-size:17px; flex:0 0 auto; line-height:1}
-.menu-row .mb{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
-.menu-row .mt{font-size:14.5px; font-weight:700; letter-spacing:-.02em}
+.menu-row .mi{flex:0 0 20px; width:20px; height:20px; display:flex; align-items:center; justify-content:center; color:var(--ink-2)}
+.menu-row .mi svg{display:block; width:20px; height:20px}
+.menu-row .mb{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px}
+.menu-row .mt{font-size:14.5px; font-weight:600; letter-spacing:-.02em; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .menu-row .ms{font-size:11.5px; color:var(--ink-3); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .menu-row .mc{flex:0 0 auto; font-size:19px; line-height:1; color:var(--ink-3); margin-top:-2px}
+.menu-row .val{flex:0 0 auto; font-size:13px; font-weight:500; color:var(--ink-3); font-variant-numeric:tabular-nums}
+.menu-row.danger .mt{color:var(--danger)}
+.menu-row.danger .mi{color:var(--danger)}
+.menu-row.danger:active{background:var(--surface-2)}
+.menu-row.lock-row .tgl{flex:0 0 auto}
+/* v60: iOS 설정식 둥근 그룹 카드 — 한 카드 안의 줄은 얇은 1px 선으로 나눔 */
+.set-group{margin:0 20px; background:var(--surface); border:1px solid var(--line);
+  border-radius:14px; overflow:hidden}
+#sheet .set-group{margin:0}
 
 /* --- My: 상대 프로필 시트의 연결 버튼 --- */
 .pr-link{margin-top:16px; padding-top:14px; border-top:1px solid var(--line-2)}
@@ -2958,7 +2978,8 @@ html[data-mode="dark"] .hw-td i{border-color:#4A4A4E}
 /* ==========================================================================
    v58: My 탭 — 두 사람을 가로로: 내 프사 · 🤎 · 상대 프사
    ========================================================================== */
-.couple-card{margin:0 20px; border:1px solid var(--line); background:var(--surface)}
+.couple-card{margin:0 20px; border:1px solid var(--line); background:var(--surface);
+  border-radius:14px; overflow:hidden}
 .cc-row{display:grid; grid-template-columns:1fr auto 1fr; align-items:start; gap:6px;
   padding:18px 14px 16px}
 .cc-side{display:flex; flex-direction:column; align-items:center; gap:2px; padding:0; background:transparent}
@@ -2971,8 +2992,11 @@ html[data-mode="dark"] .hw-td i{border-color:#4A4A4E}
 .cc-side.wait .cc-av{box-shadow:inset 0 0 0 1px var(--line-2)}
 .cc-nm{font-size:14px; font-weight:700; letter-spacing:-.025em; color:var(--ink); margin-top:9px;
   max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.cc-sub{font-size:10.5px; font-weight:500; color:var(--ink-3); letter-spacing:-.01em; margin-top:2px;
+.cc-sub{font-size:11px; font-weight:500; color:var(--ink-3); letter-spacing:-.01em; margin-top:2px;
   max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* v60: 「사진은 준영 폰에서」 — 눈에 튀지 않는 작은 회색 캡션 */
+.cc-sub.cc-cap{font-size:11px; font-weight:400; color:var(--ink-3)}
+.cc-row + .menu-row{border-top:1px solid var(--line)}
 .cc-heart{flex:0 0 auto; align-self:center; width:42px; height:42px; display:flex; align-items:center;
   justify-content:center; font-size:19px; line-height:1; background:transparent; padding:0; margin-top:-6px}
 .cc-heart:active{transform:scale(.94)}
@@ -2980,12 +3004,4 @@ html[data-mode="dark"] .hw-td i{border-color:#4A4A4E}
   border:1px solid var(--line); background:var(--surface); font-size:11px; font-weight:700;
   letter-spacing:-.01em; color:var(--ink-2); white-space:nowrap}
 .cc-join:active{background:var(--surface-2)}
-/* 커플 카드 아래 — 프로필 · 기념일 설정 */
-.cc-set{display:flex; align-items:center; gap:12px; width:100%; padding:14px 15px;
-  border-top:1px solid var(--line-2); background:transparent; text-align:left}
-.cc-set:active{background:var(--surface-2)}
-.cc-set-b{flex:1 1 auto; min-width:0}
-.cc-set-t{display:block; font-size:13px; font-weight:600; letter-spacing:-.02em; color:var(--ink)}
-.cc-set-d{display:block; font-size:11px; color:var(--ink-3); letter-spacing:-.01em; margin-top:3px;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.cc-set .mc{flex:0 0 auto; font-size:15px; color:var(--ink-3); line-height:1}
+/* 커플 카드 아래 — v60: 프로필 · 기념일 설정도 같은 카드 안 .menu-row 한 줄로 */
