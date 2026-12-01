@@ -1,6 +1,6 @@
 """투로그 v56 확인 — 홈 맨 위 왼쪽의 「투로그 (twolog)」 글씨를 지우고, 오른쪽 두 아이콘은 그대로.
 
-1) 버전: sw.js 캐시 twolog-v57 · APP_VERSION v57 · My 탭 「버전 v57」 · 예전 v55 문자열 없음
+1) 버전: sw.js 캐시 twolog-v58 · APP_VERSION v58 · My 탭 「버전 v58」 · 예전 v55 문자열 없음
 2) 홈 맨 위 왼쪽에 「투로그」·「(twolog)」 글씨가 없음 (IMG_4786)
    · .brand b 0개 · .brand .bw 0개 · .brand 안 텍스트 비어 있음 · body 어디에도 브랜드 글씨 없음(홈 화면 안)
 3) 오른쪽 두 아이콘은 자리·간격 그대로
@@ -151,9 +151,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js,
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v55 문자열이 남아 있지 않음",
           "twolog-v55" not in sw and 'APP_VERSION = "v55"' not in app_js)
@@ -165,7 +165,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v57」", ver.strip() == "버전 v57", ver)
+    check("My 탭 맨 위에 「버전 v58」", ver.strip() == "버전 v58", ver)
     tab(page, 0, 620)
 
     # ==================================================================
@@ -177,8 +177,9 @@ with sync_playwright() as p:
     check("홈 .brand 에 <b>·.bw·.mark 없음 (글씨·로고 모두 없음)",
           h1["bCount"] == 0 and h1["bwCount"] == 0 and h1["markCount"] == 0,
           (h1["bCount"], h1["bwCount"], h1["markCount"]))
-    check("홈 .brand 자식은 아이콘 버튼 두 개뿐",
-          h1["childTags"] == ["button", "button"] and len(h1["btns"]) == 2, h1["childTags"])
+    # v58: 컬러 아이콘 옆에 «홈 위젯 설정»(톱니바퀴)이 하나 더 붙어 세 개입니다
+    check("홈 .brand 자식은 아이콘 버튼만 (v56 두 개 → v58 세 개)",
+          h1["childTags"] == ["button", "button", "button"] and len(h1["btns"]) == 3, h1["childTags"])
     home_txt = page.evaluate("() => document.querySelector('#s-home').innerText")
     check("홈 화면 어디에도 「투로그」·「(twolog)」 없음",
           "투로그" not in home_txt and "(twolog)" not in home_txt,
@@ -188,20 +189,21 @@ with sync_playwright() as p:
     # ==================================================================
     # 3. 오른쪽 두 아이콘 — 자리·간격 그대로
     # ==================================================================
-    b0, b1 = h1["btns"][0], h1["btns"][1]
-    check("아이콘 순서 — 왼쪽 다크/라이트(toggleMode) · 오른쪽 컬러(openTheme)",
-          b0["act"] == "toggleMode" and b1["act"] == "openTheme", (b0["act"], b1["act"]))
+    b0, b1, b2 = h1["btns"][0], h1["btns"][1], h1["btns"][2]
+    check("아이콘 순서 — 다크/라이트(toggleMode) · 컬러(openTheme) · 홈 위젯 설정(openHomeWidgets)",
+          b0["act"] == "toggleMode" and b1["act"] == "openTheme" and b2["act"] == "openHomeWidgets",
+          (b0["act"], b1["act"], b2["act"]))
     check("두 아이콘 30×30 그대로",
           all(x["w"] == 30 and x["h"] == 30 for x in (b0, b1)), (b0["w"], b0["w"], b1["w"], b1["h"]))
-    check("두 아이콘 사이 간격 16px 그대로 (줄 gap 9 + 아이콘 사이 7)", h1["gap"] == 16, h1["gap"])
-    check("오른쪽 아이콘 끝이 화면 오른쪽 20px 안쪽 (오른쪽 끝 정렬 그대로)",
-          abs((h1["vw"] - b1["right"]) - h1["brand"]["padR"]) <= 1
-          and h1["vw"] - b1["right"] == 20, (h1["vw"] - b1["right"], h1["brand"]["padR"]))
+    check("아이콘 사이 간격 16px 그대로 (줄 gap 9 + 아이콘 사이 7)", h1["gap"] == 16, h1["gap"])
+    check("오른쪽 끝 아이콘(홈 위젯 설정)이 화면 오른쪽 20px 안쪽 (오른쪽 끝 정렬 그대로)",
+          abs((h1["vw"] - b2["right"]) - h1["brand"]["padR"]) <= 1
+          and h1["vw"] - b2["right"] == 20, (h1["vw"] - b2["right"], h1["brand"]["padR"]))
     check("왼쪽이 비어 아이콘이 줄 오른쪽에 붙음",
           b0["left"] > h1["brand"]["left"] + 100, (b0["left"], h1["brand"]["left"]))
-    check("두 아이콘 svg·aria-label·title 그대로",
-          all(x["svg"] == 1 and x["aria"] and x["title"] for x in (b0, b1)),
-          [(x["aria"], x["title"], x["svg"]) for x in (b0, b1)])
+    check("세 아이콘 svg·aria-label·title 그대로",
+          all(x["svg"] == 1 and x["aria"] and x["title"] for x in (b0, b1, b2)),
+          [(x["aria"], x["title"], x["svg"]) for x in (b0, b1, b2)])
     check("브랜드 줄 높이 36px (위 여백 6 + 아이콘 30) — 글씨를 지워도 줄이 줄지 않음",
           h1["brand"]["h"] == 36, h1["brand"])
     check("브랜드 줄은 화면 맨 위 그대로", 0 <= h1["brand"]["top"] <= 40, h1["brand"])
@@ -217,11 +219,11 @@ with sync_playwright() as p:
     check("toggleMode 로 다크 모드가 켜짐", mode == "dark", mode)
     h2 = brand_state(page)
     check("다크 모드에서도 글씨 없음", h2["txt"] == "" and h2["bCount"] == 0, h2["txt"])
-    check("다크 모드에서도 두 아이콘 30×30 · 간격 16px",
+    check("다크 모드에서도 아이콘 30×30 · 간격 16px",
           all(x["w"] == 30 and x["h"] == 30 for x in h2["btns"]) and h2["gap"] == 16,
           (h2["btns"], h2["gap"]))
-    check("다크 모드에서도 오른쪽 끝 정렬 그대로", h2["vw"] - h2["btns"][1]["right"] == 20,
-          h2["vw"] - h2["btns"][1]["right"])
+    check("다크 모드에서도 오른쪽 끝 정렬 그대로", h2["vw"] - h2["btns"][-1]["right"] == 20,
+          h2["vw"] - h2["btns"][-1]["right"])
     dark_bg = page.evaluate("() => getComputedStyle(document.body).backgroundColor")
     check("다크 모드 바탕이 어두움", sum(int(n) for n in re.findall(r"\d+", dark_bg)[:3]) < 90, dark_bg)
     page.screenshot(path=os.path.join(SHOT, "home-v57-dark.png"))
@@ -257,9 +259,9 @@ with sync_playwright() as p:
     h3 = brand_state(page)
     check("캡션 띠(.brand.cap-tint)가 켜짐", "cap-tint" in h3["brand"]["cls"], h3["brand"]["cls"])
     check("캡션 띠에서도 글씨 없음", h3["txt"] == "" and h3["bCount"] == 0, h3["txt"])
-    check("캡션 띠에서도 두 아이콘은 오른쪽 끝 (띠 안쪽 16px)",
-          len(h3["btns"]) == 2
-          and abs((h3["brand"]["right"] - h3["btns"][1]["right"]) - h3["brand"]["padR"]) <= 1
+    check("캡션 띠에서도 아이콘들이 오른쪽 끝 (띠 안쪽 16px)",
+          len(h3["btns"]) == 3
+          and abs((h3["brand"]["right"] - h3["btns"][2]["right"]) - h3["brand"]["padR"]) <= 1
           and h3["brand"]["padR"] == 16,
           (h3["brand"], h3["btns"]))
     page.screenshot(path=os.path.join(SHOT, "home-v57-cap-tint.png"))

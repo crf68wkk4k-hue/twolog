@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v57";
+  var APP_VERSION = "v58";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -56,7 +56,8 @@
     down: svg('<path d="M6 9.5l6 6 6-6"/>', 18),
     check: svg('<path d="M5 12.6l4.2 4.2L19 7"/>', 13),
     palette: svg('<path d="M12 3.4a8.6 8.6 0 1 0 0 17.2c1.1 0 1.9-.8 1.9-1.8 0-.9-.6-1.4-.6-2.1 0-.8.7-1.4 1.5-1.4h1.4a4.3 4.3 0 0 0 4.3-4.3c0-4.2-3.7-7.6-8.5-7.6z"/><circle cx="8.3" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.8" r="1" fill="currentColor" stroke="none"/><circle cx="15.7" cy="9.7" r="1" fill="currentColor" stroke="none"/>', 17),
-    gear: svg('<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="1.9"/><circle cx="9" cy="12" r="1.9"/><circle cx="17.5" cy="17" r="1.9"/>', 21),
+    /* v58: 홈 오른쪽 위 «홈 위젯 설정» — 톱니바퀴 */
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12.2 2.6h-.4a1.9 1.9 0 0 0-1.9 1.9v.2a1.9 1.9 0 0 1-.9 1.6l-.4.2a1.9 1.9 0 0 1-1.9 0l-.2-.1a1.9 1.9 0 0 0-2.6.7l-.2.4a1.9 1.9 0 0 0 .7 2.6l.2.1a1.9 1.9 0 0 1 .9 1.6v.5a1.9 1.9 0 0 1-.9 1.6l-.2.1a1.9 1.9 0 0 0-.7 2.6l.2.4a1.9 1.9 0 0 0 2.6.7l.2-.1a1.9 1.9 0 0 1 1.9 0l.4.2a1.9 1.9 0 0 1 .9 1.6v.2a1.9 1.9 0 0 0 1.9 1.9h.4a1.9 1.9 0 0 0 1.9-1.9v-.2a1.9 1.9 0 0 1 .9-1.6l.4-.2a1.9 1.9 0 0 1 1.9 0l.2.1a1.9 1.9 0 0 0 2.6-.7l.2-.4a1.9 1.9 0 0 0-.7-2.6l-.2-.1a1.9 1.9 0 0 1-.9-1.6v-.5a1.9 1.9 0 0 1 .9-1.6l.2-.1a1.9 1.9 0 0 0 .7-2.6l-.2-.4a1.9 1.9 0 0 0-2.6-.7l-.2.1a1.9 1.9 0 0 1-1.9 0l-.4-.2a1.9 1.9 0 0 1-.9-1.6v-.2a1.9 1.9 0 0 0-1.9-1.9z"/>', 21),
     person: svg('<circle cx="12" cy="8.3" r="3.5"/><path d="M5.2 20c0-3.4 3.1-5.7 6.8-5.7s6.8 2.3 6.8 5.7"/>', 21),
     search: svg('<circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4l4.1 4.1"/>', 20),
     grid: svg('<rect x="3.6" y="3.6" width="7" height="7"/><rect x="13.4" y="3.6" width="7" height="7"/><rect x="3.6" y="13.4" width="7" height="7"/><rect x="13.4" y="13.4" width="7" height="7"/>', 18),
@@ -825,7 +826,9 @@
       homeTitleBg: ltHex(t.homeTitleBg),
       font: fontOf(t.font).k,
       sched: { me: ltHex(sc.me), you: ltHex(sc.you), both: ltHex(sc.both) },
-      colors: { me: ltHex(cc.me), you: ltHex(cc.you) }
+      colors: { me: ltHex(cc.me), you: ltHex(cc.you) },
+      /* v58: 홈 위젯 — 무엇을 어떤 순서로 보여 줄지도 이 폰에만 저장합니다 */
+      homeWidgets: hwNorm(t.homeWidgets)
     };
   }
   function localThemeRead() {
@@ -870,6 +873,8 @@
       var c = ltHex((LT.colors || {})[w]);
       if (c) S.couple.colors[w] = c; else delete S.couple.colors[w];
     });
+    /* v58: 홈 위젯 선택·순서 — 이 폰에 저장된 값이 있으면 그것으로, 없으면 지금 값 그대로 */
+    S.theme.homeWidgets = LT.homeWidgets ? hwNorm(LT.homeWidgets) : hwNorm(S.theme.homeWidgets);
   }
   /* 모드·색·폰트를 바꿀 때마다 이 폰의 테마도 함께 적어 둡니다 (save 가 불러 줍니다) */
   function captureLocalTheme() {
@@ -1020,27 +1025,65 @@
     return ' style="--sec-bg:' + bg + ";--sec-ink:" + inkOn(bg) + '"';
   }
 
-  function renderHome() {
-    var c = S.couple;
-    /* v14: 두 섹션의 제목 줄 색은 하나로 묶여 있어요 */
-    var titleBg = String(((S.theme || {}).homeTitleBg) || "").toUpperCase();
-    var dday = Math.max(0, diffDays(c.since, today));
-    var dl = ddayLabel(dday);
+  /* ==========================================================================
+     v58: 홈 위젯 — 홈(#s-home)에 «무엇을 어떤 순서로» 보여 줄지 고르는 구조
+     --------------------------------------------------------------------------
+     위젯 하나 = { id, title, desc, defaultOn, render }
+       · id       : 저장에 쓰는 이름 (바꾸면 저장된 설정이 초기화돼요)
+       · title    : 「홈 위젯 설정」 시트에 보이는 이름
+       · desc     : 시트에서 이름 아래 한 줄 설명
+       · defaultOn: 처음 켜 둘지 (저장된 값이 없을 때만 씁니다)
+       · render() : 홈에 그릴 HTML 조각 — 제목 줄(.sec)과 내용을 스스로 만들어 돌려줍니다
+     새 위젯을 더하려면 아래 HOME_WIDGETS 배열에 한 줄만 넣으면 됩니다.
+     그러면 「홈 위젯 설정」 시트에 이름·설명·켜기/끄기·순서 바꾸기가 저절로 생기고,
+     저장된 순서에 없던 위젯은 맨 뒤에 defaultOn 값으로 붙어요.
+     켜고 끈 상태·순서는 이 폰의 테마 저장소(localTheme.homeWidgets)에만 남습니다.
+     ========================================================================== */
+  var HOME_WIDGETS = [
+    { id: "dday", title: "디데이 · 기념일", desc: "우리의 시작부터 함께한 날", defaultOn: true, render: hwDday },
+    { id: "sched", title: "다가오는 일정", desc: "오늘과 앞으로의 일정", defaultOn: true, render: hwSched },
+    { id: "expense", title: "이번 달 지출", desc: "이번 달 함께 쓴 돈과 잔액", defaultOn: false, render: hwExpense },
+    { id: "photo", title: "최근 사진", desc: "사진첩의 최근 사진 3장", defaultOn: false, render: hwPhoto },
+    { id: "todo", title: "미완료 투두", desc: "아직 못 한 할 일 3개", defaultOn: false, render: hwTodo }
+  ];
+  function hwById(id) {
+    for (var i = 0; i < HOME_WIDGETS.length; i++) if (HOME_WIDGETS[i].id === id) return HOME_WIDGETS[i];
+    return null;
+  }
+  /* 저장된 값을 안전한 모양으로 — { order: [id, ...], on: { id: true|false } } */
+  function hwNorm(v) {
+    var st = { order: [], on: {} }, seen = {};
+    var src = (v && Array.isArray(v.order)) ? v.order : [];
+    src.forEach(function (id) {
+      id = String(id == null ? "" : id);
+      if (!hwById(id) || seen[id]) return;
+      seen[id] = 1;
+      st.order.push(id);
+    });
+    HOME_WIDGETS.forEach(function (w) { if (!seen[w.id]) st.order.push(w.id); });   /* 새 위젯은 맨 뒤에 */
+    HOME_WIDGETS.forEach(function (w) {
+      st.on[w.id] = (v && v.on && typeof v.on[w.id] === "boolean") ? v.on[w.id] : !!w.defaultOn;
+    });
+    return st;
+  }
+  function hwState() { return hwNorm((S.theme || {}).homeWidgets); }
+  function hwSet(st) {
+    S.theme = S.theme || {};
+    S.theme.homeWidgets = hwNorm(st);
+    save();                     /* save() 가 captureLocalTheme 으로 이 폰(localTheme)에도 적어 둡니다 */
+  }
+  /* 위젯의 제목 줄 — 다가오는 일정처럼 홈 제목 색(캡션)을 함께 칠할 때만 tint */
+  function hwSec(title, more, tint) {
+    var bg = tint ? String(((S.theme || {}).homeTitleBg) || "").toUpperCase() : "";
+    return '<div class="sec' + (bg ? " sec-tint" : "") + '"' + secTintStyle(bg) + "><h2>" + title + "</h2>" +
+      (more ? '<span class="more">' + more + "</span>" : "") + "</div>";
+  }
+
+  /* ---- 위젯 1. 디데이 · 기념일 (v58: 연필·누르기 편집은 홈에서 빼고 My 탭으로 옮겼어요) ---- */
+  function hwDday() {
+    var dl = ddayLabel(Math.max(0, diffDays(S.couple.since, today)));
     var ann = nextAnniversary();
-    var todayEvents = S.events.filter(function (e) { return evCovers(e, today); }).sort(byTimeAsc);
-    var upcoming = S.events.filter(function (e) { return evStart(e) > today; }).sort(byDateAsc).slice(0, 3);
-
-    var html = "";
-    var nmOn = S.theme && S.theme.name;
-    /* v20: 「투로그」 앞의 두 네모 로고를 지웠고, v56: 왼쪽 「투로그 (twolog)」 글씨까지 지웠어요 — 홈은 오른쪽 두 아이콘만 */
-    html += '<div class="brand' + capCls("home") + '"' + capStyle("home") + ' data-pg="home">' +
-      '<button class="icon-btn pal first" data-act="toggleMode" aria-label="' + modeLabel() + '" title="' + modeLabel() + '">' + modeIcon() + "</button>" +
-      '<button class="icon-btn pal" data-act="openTheme" aria-label="컬러" title="컬러">' + IC.palette + "</button></div>";
-
-    /* ---- 1. D-day ---- */
-    /* 프사는 양 옆에 크게, 가운데에 「우리는」 문구·D+N·기념일 배지 */
-    html += '<div class="dday" data-act="editDday">' +
-      '<button class="icon-btn dday-edit" data-act="editDday" aria-label="기념일 수정">' + IC.pencil + "</button>" +
+    return '<div class="dday">' +
       '<div class="dday-side">' + avSpan("me", "hero") + "</div>" +
       '<div class="dday-mid">' +
       '<div class="eyebrow">' + esc(ddayPhrase()) + "</div>" +
@@ -1049,34 +1092,30 @@
       "</div>" +
       '<div class="dday-side">' + avSpan("you", "hero") + "</div>" +
       "</div>";
+  }
 
-    /* ---- 2. 다가오는 일정 ---- */
+  /* ---- 위젯 2. 다가오는 일정 ---- */
+  function hwSched() {
+    var todayEvents = S.events.filter(function (e) { return evCovers(e, today); }).sort(byTimeAsc);
+    var upcoming = S.events.filter(function (e) { return evStart(e) > today; }).sort(byDateAsc).slice(0, 3);
     var slist = [];
-    todayEvents.slice(0, 2).forEach(function (e) {
-      slist.push({
-        e: e,
-        when: mdText(evStart(e)) + (evRange(e) ? " ~ " + mdText(evEnd(e)) : "") + (evWhenK(e) ? " " + evWhenK(e) : "") + " · " + (TYPE[e.type] || TYPE.etc).label,
-        left: "오늘"
-      });
-    });
+    var when = function (e) {
+      return mdText(evStart(e)) + (evRange(e) ? " ~ " + mdText(evEnd(e)) : "") +
+        (evWhenK(e) ? " " + evWhenK(e) : "") + " · " + (TYPE[e.type] || TYPE.etc).label;
+    };
+    todayEvents.slice(0, 2).forEach(function (e) { slist.push({ e: e, when: when(e), left: "오늘" }); });
     upcoming.slice(0, 3).forEach(function (e) {
-      slist.push({
-        e: e,
-        when: mdText(evStart(e)) + (evRange(e) ? " ~ " + mdText(evEnd(e)) : "") + (evWhenK(e) ? " " + evWhenK(e) : "") + " · " + (TYPE[e.type] || TYPE.etc).label,
-        left: "D-" + diffDays(today, evStart(e))
-      });
+      slist.push({ e: e, when: when(e), left: "D-" + diffDays(today, evStart(e)) });
     });
     slist = slist.slice(0, 4);
-
-    html += '<div class="home-sec" data-sec="sched">';
-    html += '<div class="sec sec-tint"' + secTintStyle(titleBg) + '><h2>📅 다가오는 일정</h2><span class="more">' + (todayEvents.length + upcoming.length) + "개</span></div>";
+    var html = '<div class="home-sec" data-sec="sched">';
+    html += hwSec("📅 다가오는 일정", (todayEvents.length + upcoming.length) + "개", true);
     html += '<div class="pad"><div class="list">';
     if (slist.length) {
       slist.forEach(function (s) {
-        var edge = evColor(s.e);
         /* 프사 대신 일정 색 띠(왼쪽)만으로 누구 일정인지 보여 줍니다 */
         html += '<div class="row sched" data-who="' + evWho(s.e) + '">' +
-          '<span class="bar" style="background:' + edge + '"></span>' +
+          '<span class="bar" style="background:' + evColor(s.e) + '"></span>' +
           '<div class="sbody">' +
           '<div class="srow1"><div class="t" title="' + esc(s.e.title) + '">' + esc(s.e.title) + "</div></div>" +
           '<div class="smeta"><span class="sd">' + esc(s.when) + '</span><span class="sl">' + esc(s.left) + "</span></div>" +
@@ -1084,11 +1123,168 @@
       });
     } else { html += '<div class="empty">예정된 일정이 없어요.</div>'; }
     html += "</div></div></div>";
+    return html;
+  }
 
-    /* v23: 「{월}월의 우리」 대시보드는 지웠어요 — 홈은 D-day 다음에 다가오는 일정만 */
+  /* ---- 위젯 3. 이번 달 지출 ---- */
+  /* 지출·정산 속지(내 카테고리 + 기본 카테고리)의 이번 달 내역을 한데 더합니다 */
+  function hwExpenseSum(ym) {
+    var out = { dep: 0, spent: 0, n: 0 };
+    var add = function (items) {
+      (items || []).forEach(function (it) {
+        if (expDateOf(it).slice(0, 7) !== ym) return;
+        var amt = Math.abs(Math.round(Number(it.amount) || 0));
+        if (!amt) return;
+        out.n += 1;
+        if (expTxOf(it) === "deposit") out.dep += amt; else out.spent += amt;
+      });
+    };
+    (S.lists || []).forEach(function (l) { if (listKindOf(l) === "expense") add(l.items); });
+    NOTE_BASE.forEach(function (k) { if (noteBaseKind(k) === "expense") add(itemsOf(k)); });
+    return out;
+  }
+  /* 이번 달 지출 위젯을 눌렀을 때 열 지출·정산 화면(내 카테고리 → 기본 카테고리 순) */
+  function hwExpenseTarget() {
+    var l = (S.lists || []).filter(function (x) { return listKindOf(x) === "expense"; })[0];
+    if (l) return LIST_SEG + l.id;
+    for (var i = 0; i < NOTE_BASE.length; i++) if (noteBaseKind(NOTE_BASE[i]) === "expense") return NOTE_BASE[i];
+    return "";
+  }
+  function hwExpense() {
+    var ym = today.slice(0, 7);
+    var st = hwExpenseSum(ym);
+    var html = hwSec("이번 달 지출", expMonthTxt(ym), false);
+    html += '<div class="pad">';
+    if (st.n) {
+      html += '<button type="button" class="hw-card hw-exp" data-act="hwGoExp">' +
+        '<span class="hw-k">' + expMonthTxt(ym) + " 함께 쓴 돈</span>" +
+        '<span class="hw-v">' + expWon(st.spent) + "</span>" +
+        '<span class="hw-sub">' + (st.dep > 0
+          ? "입금 " + expWon(st.dep) + " · 잔액 " + expWon(st.dep - st.spent)
+          : "이번 달 입금 내역은 아직 없어요") + "</span>" +
+        "</button>";
+    } else {
+      html += '<div class="empty">이번 달 지출 내역이 아직 없어요.</div>';
+    }
+    html += "</div>";
+    return html;
+  }
+
+  /* ---- 위젯 4. 최근 사진 ---- */
+  function hwPhoto() {
+    var ps = (S.photos || []).slice().sort(function (a, b) {
+      var da = String((a && a.date) || ""), db = String((b && b.date) || "");
+      if (da === db) return 0;
+      return da < db ? 1 : -1;
+    }).slice(0, 3);
+    var html = hwSec("최근 사진", ps.length ? ps.length + "장" : "", false);
+    html += '<div class="pad">';
+    if (ps.length) {
+      html += '<div class="hw-photos">';
+      ps.forEach(function (p) {
+        html += '<button type="button" class="hw-ph" data-act="hwGoPhoto" aria-label="' +
+          esc(p.title || p.album || "사진") + ' 사진첩에서 보기">' + photoImg(p) + "</button>";
+      });
+      html += "</div>";
+    } else {
+      html += '<div class="empty">아직 담은 사진이 없어요.</div>';
+    }
+    html += "</div>";
+    return html;
+  }
+
+  /* ---- 위젯 5. 미완료 투두 ---- */
+  function hwTodo() {
+    var list = (S.todos || []).filter(function (t) { return t && !t.done; });
+    var html = hwSec("미완료 투두", list.length ? list.length + "개" : "", false);
+    html += '<div class="pad">';
+    if (list.length) {
+      html += '<button type="button" class="hw-card hw-todos" data-act="hwGoTodo">';
+      list.slice(0, 3).forEach(function (t) {
+        html += '<span class="hw-td"><i aria-hidden="true"></i><span class="t">' + esc(t.text) + "</span></span>";
+      });
+      html += "</button>";
+    } else {
+      html += '<div class="empty">남은 할 일이 없어요.</div>';
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function renderHome() {
+    var html = "";
+    /* v20: 「투로그」 앞의 두 네모 로고를 지웠고, v56: 왼쪽 「투로그 (twolog)」 글씨까지 지웠어요 — 홈은 오른쪽 아이콘만
+       v58: 컬러 아이콘 옆에 톱니바퀴(홈 위젯 설정)를 더했습니다 */
+    html += '<div class="brand' + capCls("home") + '"' + capStyle("home") + ' data-pg="home">' +
+      '<button class="icon-btn pal first" data-act="toggleMode" aria-label="' + modeLabel() + '" title="' + modeLabel() + '">' + modeIcon() + "</button>" +
+      '<button class="icon-btn pal" data-act="openTheme" aria-label="컬러" title="컬러">' + IC.palette + "</button>" +
+      '<button class="icon-btn pal hw-open" data-act="openHomeWidgets" aria-label="홈 위젯 설정" title="홈 위젯 설정">' + IC.gear + "</button></div>";
+
+    /* ---- 켜 둔 위젯을 저장된 순서대로 ---- */
+    var st = hwState(), shown = 0;
+    st.order.forEach(function (id) {
+      var w = hwById(id);
+      if (!w || !st.on[id]) return;
+      shown += 1;
+      html += '<div class="hw-w" data-hw="' + w.id + '">' + w.render() + "</div>";
+    });
+    /* 아무 위젯도 켜지 않았을 때 — 무엇을 하면 되는지 한 줄 */
+    if (!shown) {
+      html += '<div class="empty hw-none">홈에 보여 줄 위젯이 없어요.<br>오른쪽 위 톱니바퀴에서 골라 보세요.</div>';
+    }
     html += '<div style="height:18px"></div>';
 
     $("#s-home").innerHTML = html;
+  }
+
+  /* ---- v58: 「홈 위젯 설정」 시트 ---- */
+  function hwSheetRow(w, st) {
+    var on = !!st.on[w.id], i = st.order.indexOf(w.id);
+    var first = i <= 0, last = i >= st.order.length - 1;
+    return '<div class="hw-row" data-hwrow="' + w.id + '">' +
+      '<div class="hw-b"><div class="hw-t">' + esc(w.title) + '</div><div class="hw-d">' + esc(w.desc) + "</div></div>" +
+      '<div class="hw-ord">' +
+      '<button type="button" class="hw-mv' + (first ? " off" : "") + '" data-act="hwMove" data-id="' + w.id +
+      '" data-dir="-1" aria-label="' + esc(w.title) + ' 위로"' + (first ? ' aria-disabled="true"' : "") + ">" + IC.up + "</button>" +
+      '<button type="button" class="hw-mv' + (last ? " off" : "") + '" data-act="hwMove" data-id="' + w.id +
+      '" data-dir="1" aria-label="' + esc(w.title) + ' 아래로"' + (last ? ' aria-disabled="true"' : "") + ">" + IC.down + "</button>" +
+      "</div>" +
+      '<button type="button" class="tgl hw-tg' + (on ? " on" : "") + '" data-act="hwToggle" data-id="' + w.id +
+      '" aria-pressed="' + (on ? "true" : "false") + '" aria-label="' + esc(w.title) + " " + (on ? "끄기" : "켜기") + '"><i></i></button>' +
+      "</div>";
+  }
+  function formHomeWidgets() {
+    var st = hwState();
+    var h = sheetHead("홈 위젯 설정");
+    h += '<p class="sheet-sub">홈에 보여 줄 위젯을 고르고 순서를 바꿔요. 바꾸는 대로 홈에 바로 반영되고, 앱을 다시 열어도 그대로예요.</p>';
+    h += '<div class="hw-list" id="hwList">';
+    st.order.forEach(function (id) { var w = hwById(id); if (w) h += hwSheetRow(w, st); });
+    h += "</div>";
+    h += '<button type="button" class="btn-line hw-reset" data-act="hwReset">기본값으로 되돌리기</button>';
+    h += '<div style="height:10px"></div><button class="btn-primary" data-close="1">완료</button>';
+    return h;
+  }
+  /* 시트를 닫지 않고 그 자리에서 토글·화살표·순서만 다시 칠합니다 */
+  function hwPaintSheet() {
+    var wrap = sheet && sheet.querySelector("#hwList");
+    if (!wrap) return;
+    var st = hwState();
+    st.order.forEach(function (id, i) {
+      var row = wrap.querySelector('[data-hwrow="' + id + '"]');
+      if (!row) return;
+      wrap.appendChild(row);                         /* 저장된 순서대로 다시 붙임 */
+      var w = hwById(id), on = !!st.on[id];
+      var tg = row.querySelector(".hw-tg");
+      if (tg) {
+        tg.classList.toggle("on", on);
+        tg.setAttribute("aria-pressed", on ? "true" : "false");
+        if (w) tg.setAttribute("aria-label", w.title + " " + (on ? "끄기" : "켜기"));
+      }
+      var up = row.querySelector('[data-act="hwMove"][data-dir="-1"]');
+      var dn = row.querySelector('[data-act="hwMove"][data-dir="1"]');
+      if (up) { up.classList.toggle("off", i === 0); up.setAttribute("aria-disabled", i === 0 ? "true" : "false"); }
+      if (dn) { dn.classList.toggle("off", i === st.order.length - 1); dn.setAttribute("aria-disabled", i === st.order.length - 1 ? "true" : "false"); }
+    });
   }
 
   /* ------------------------------------------------------------------ calendar */
@@ -7194,82 +7390,81 @@
   }
 
   function renderSet() {
-    var c = S.couple, t = S.theme || {}, li = S.link || {}, dark = t.mode === "dark";
+    var c = S.couple, li = S.link || {};
     var remote = !!(Store && Store.mode === "remote");
     var acct = (S.auth || {});
-    var h = '<header class="hdr' + capCls("set") + '"' + capStyle("set") + ' data-pg="set"><div><h1>My</h1></div>' +
+    var h = '<header class="hdr' + capCls("set") + '"' + capStyle("set") + ' data-pg="set"><div><h1>설정</h1></div>' +
       '<span class="app-ver" title="투로그 버전">버전 ' + APP_VERSION + "</span></header>";
 
-    /* ---- 1. 계정 및 커플 연결 ---- */
+    /* ---- 1. 계정 및 커플 연결 ----
+       v58: 세로 두 줄 대신 «내 프사 · 하트 · 상대 프사»를 가로로 나란히 놓았습니다.
+       프사를 누르면 그 사람 프로필(사진·닉네임·컬러) 시트가 열리고,
+       가운데 하트를 누르면 커플 연결 시트(초대 코드)가 열려요. */
     h += '<div class="sec"><h2>계정 및 커플 연결</h2><span class="more">' + (li.connected ? "연결됨" : "미연결") + "</span></div>";
-    h += '<div class="list">';
-    /* 내 줄 — 프로필 사진은 언제나 내가 바꿀 수 있어요 */
-    h += '<div class="row tap" data-act="personSheet" data-who="me"><button type="button" class="set-av pick' + (avPic("me") ? " pic" : "") + '" data-act="pickPic" data-who="me" style="background:' + avColor("me") + '" aria-label="' + esc(c.me) + ' 프로필 사진 선택">' + avInner("me") + "</button>" +
-      '<div class="body" style="flex:1 1 auto;min-width:0"><div class="t set-who-nm">' + esc(c.me) + "</div>" +
-      '<div style="font-size:11px;color:var(--ink-3);margin-top:2px">' + (remote && acct.email ? esc(acct.email) : "내 계정 · 로그인됨") + "</div></div>" +
-      '<span class="chip plain">나</span></div>';
-    /* 상대 줄 — v26: 두 사람이 연결된 뒤에는 상대 사진을 바꿀 수 없고, 상대 폰에서 바꿔요 */
-    var youPicOn = canEditAvatar("you");
-    h += '<div class="row tap" data-act="personSheet" data-who="you">' +
-      (youPicOn
-        ? '<button type="button" class="set-av pick' + (avPic("you") ? " pic" : "") + '" data-act="pickPic" data-who="you" style="background:' + avColor("you") + '" aria-label="' + esc(c.you) + ' 프로필 사진 선택">' + avInner("you") + "</button>"
-        : '<span class="set-av' + (avPic("you") ? " pic" : "") + '" style="background:' + avColor("you") + '" aria-label="' + esc(c.you) + ' 프로필 사진">' + avInner("you") + "</span>") +
-      '<div class="body" style="flex:1 1 auto;min-width:0"><div class="t set-who-nm">' + esc(c.you) + "</div>" +
-      '<div style="font-size:11px;color:var(--ink-3);margin-top:2px">' + (li.connected ? (youPicOn ? "커플 연결됨 · 함께 기록 중" : "프로필 사진은 " + esc(c.you) + " 폰에서 바꿔요") : "초대 코드로 연결할 수 있어요") + "</div></div>" +
-      '<button class="chip ' + (li.connected ? "coral" : "plain") + '" data-act="linkSheet" aria-label="커플 연결 설정">' + (li.connected ? "연결됨" : "미연결") + "</button></div>";
+    h += '<div class="couple-card" data-linked="' + (li.connected ? "1" : "0") + '">';
+    h += '<div class="cc-row">';
+    /* 나 — 내 프사·이름. 누르면 내 프로필 편집 */
+    h += '<button type="button" class="cc-side" data-act="personSheet" data-who="me" aria-label="' + esc(c.me) + ' 프로필">' +
+      '<span class="cc-av' + (avPic("me") ? " pic" : "") + '" style="background:' + avColor("me") + '">' + avInner("me") + "</span>" +
+      '<span class="cc-nm">' + esc(c.me) + "</span>" +
+      '<span class="cc-sub">' + (remote && acct.email ? esc(acct.email) : "나") + "</span></button>";
+    /* 가운데 — 연결됐으면 하트(커플 연결 설정), 아직이면 「연결하기」 */
+    h += li.connected
+      ? '<button type="button" class="cc-heart" data-act="linkSheet" aria-label="커플 연결 설정">🤎</button>'
+      : '<button type="button" class="cc-join" data-act="linkSheet" aria-label="커플 연결하기">연결하기</button>';
+    /* 상대 — 연결 전이면 누르면 커플 연결 시트, 연결 뒤에는 프로필 시트(안에 연결 설정) */
+    h += '<button type="button" class="cc-side' + (li.connected ? "" : " wait") + '" data-act="' +
+      (li.connected ? "personSheet" : "linkSheet") + '"' + (li.connected ? ' data-who="you"' : "") +
+      ' aria-label="' + esc(c.you) + ' 프로필">' +
+      '<span class="cc-av' + (avPic("you") ? " pic" : "") + '" style="background:' + avColor("you") + '">' + avInner("you") + "</span>" +
+      '<span class="cc-nm">' + esc(c.you) + "</span>" +
+      '<span class="cc-sub">' + (li.connected ? "커플 연결됨" : "초대 코드로 연결") + "</span></button>";
+    h += "</div>";
+    /* 프로필 · 기념일 설정 — 커플 카드 바로 아래에서 기존 시트(프로필 편집 · 기념일 & 생일)로 */
+    h += '<button type="button" class="cc-set" data-act="openDday">' +
+      '<span class="cc-set-b"><span class="cc-set-t">프로필 · 기념일 설정</span>' +
+      '<span class="cc-set-d">우리의 시작 · 상단 문구 · 두 사람 프로필 · 기념일</span></span>' +
+      '<span class="mc" aria-hidden="true">›</span></button>';
     h += "</div>";
 
-    h += '<div class="set-card"><div class="set-lbl">동기화</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px">' +
-      '<div style="font-size:12.5px;font-weight:600;letter-spacing:-.01em">' + syncStateLabel() + "</div>" +
-      '<span class="chip ' + (remote ? "sage" : "plain") + '">' + (remote ? "자동" : "로컬") + "</span></div>" +
-      (remote
-        ? '<div class="set-hint">한쪽에서 고치면 다른 쪽에 몇 초 안에 나타나요. 사진은 비공개 Storage 에 보관되고 서명된 주소로만 보여요.</div>' +
-          '<button class="set-btn" data-act="syncNow" style="width:100%;margin-top:10px">지금 동기화</button>'
-        : '<div class="set-hint">지금은 이 기기(인터넷 없어도 OK)에만 저장해요. Supabase 주소를 넣으면 두 사람이 실시간으로 함께 쓸 수 있어요. (README 참고)</div>') +
-      "</div>";
-
-    h += '<div style="margin:14px 20px 0"><button class="set-btn warn" data-act="logout" style="width:100%;height:46px">로그아웃</button></div>';
-    /* ---- v26: 폰에 남아 있던 예전 로컬 기록 ---- */
-    var locInfo = localReadyInfo();
-    if (locInfo) {
-      var mdone = null;
-      try { mdone = Store.migrate && Store.migrate.done ? Store.migrate.done() : null; } catch (e) { mdone = null; }
-      h += '<div class="set-card"><div class="set-lbl">폰에 있던 기록</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px">' +
-        '<div style="font-size:12.5px;font-weight:600;letter-spacing:-.01em">' + esc(localSummaryLine(locInfo)) + "</div>" +
-        '<span class="chip ' + (mdone ? "sage" : "plain") + '">' + (mdone ? "이어 옴" : "대기") + "</span></div>" +
-        '<div class="set-hint">' + (mdone
-          ? "이 기기의 예전 기록은 새 커플 공간으로 옮겨 두었어요. 원본은 이 폰에 그대로 남아 있고, 다시 가져와도 같은 기록은 겹치지 않아요."
-          : "이 기기에만 저장해 둔 예전 기록이에요. 커플 공간이 비어 있으면 로그인할 때 자동으로 이어 오고, 그 밖에는 아래 버튼으로 더할 수 있어요.") + "</div>" +
-        repairedHint() +
-        '<button class="set-btn" data-act="importLocal" style="width:100%;margin-top:10px">폰에 있던 예전 기록 가져오기</button></div>';
-    }
-
-    /* ---- 2. 잠금 · 보관 (v18) ---- */
+    /* ---- 2. 잠금 · 보관 (v58: 화면 잠금과 기록 PDF 보내기를 한 시트로) ---- */
     h += '<div class="my-gap"></div>';
     h += '<div class="sec"><h2>잠금 · 보관</h2></div>' +
-      '<div class="list">' +
-      menuRow("lockSheet", "🔒", "화면 잠금", lockOn() ? "켜짐 · 4자리 비밀번호" : "꺼짐") +
-      menuRow("exportSheet", "📄", "기록 PDF 내보내기", "이번 달 · 올해 · 전체") + "</div>";
+      '<div class="list">' + menuRow("lockArchiveSheet", "🔒", "잠금 · 보관",
+        lockOn() ? "화면 잠금 켜짐 · 기록 PDF 보내기" : "화면 잠금 · 기록 PDF 보내기") + "</div>";
 
     /* ---- 3. 꾸미기 ---- */
     h += '<div class="my-gap"></div>';
     h += '<div class="sec"><h2>꾸미기</h2></div>';
     h += '<div class="list">' + menuRow("openThemeManager", "🎨", "테마 관리", themeSummary()) + "</div>";
     /* v35: 모드·색·폰트는 각자 폰에만 */
-    h += '<div class="set-hint" style="margin:10px 20px 0">화면 모드·컬러·폰트는 이 폰에만 저장돼요. 내가 바꿔도 상대 폰 화면은 그대로예요.</div>';
+    h += '<div class="set-hint" style="margin:8px 20px 0">화면 모드·컬러·폰트는 이 폰에만 저장돼요.</div>';
 
-    /* ---- 3. 알림 설정 ---- */
+    /* ---- 4. 알림 설정 ---- */
     h += '<div class="my-gap"></div>';
     h += '<div class="sec"><h2>알림 설정</h2></div>';
     h += '<div class="list">' + menuRow("openNotifSheet", "🔔", "알림 설정", notifSummary()) + "</div>";
     h += '<div class="set-hint" style="margin:10px 20px 0">알림 설정은 이 기기에 저장돼요. 브라우저 알림을 허용해 두면 다음 업데이트에서 그대로 이어서 쓸 수 있어요.</div>';
 
+    /* ---- 5. 로그아웃 (맨 아래) ---- */
+    h += '<div style="margin:22px 20px 0"><button class="set-btn warn" data-act="logout" style="width:100%;height:46px">로그아웃</button></div>';
     h += '<div style="height:26px"></div>';
     h += '<p class="cp-note" style="text-align:center;padding:0 24px">' + installHint() + "</p>";
     h += '<div style="height:26px"></div>';
     $("#s-set").innerHTML = h;
+  }
+
+  /* ==========================================================================
+     v58: My 탭 «잠금 · 보관» 시트 — 화면 잠금(4자리)과 기록 PDF 보내기를 한 곳에
+     ========================================================================== */
+  function formLockArchive() {
+    return sheetHead("잠금 · 보관") +
+      '<div class="list" style="margin:0">' +
+      menuRow("exportSheet", "📄", "기록 PDF 보내기", "이번 달 · 올해 · 전체") +
+      menuRow("lockSheet", "🔒", "화면 잠금", lockOn() ? "켜짐 · 4자리 비밀번호" : "꺼짐") +
+      "</div>" +
+      '<p class="cp-note" style="margin-top:14px">기간을 골라 기록장을 인쇄 창으로 열어 PDF 로 저장하거나, 앱을 열 때 4자리 비밀번호를 먼저 확인하게 할 수 있어요. 비밀번호는 이 기기에만 저장돼요.</p>' +
+      '<div style="height:10px"></div><button class="btn-line" data-close="1">닫기</button>';
   }
 
   /* ==========================================================================
@@ -7545,7 +7740,7 @@
       ["cal", "캘린더", IC.cal],
       ["diary", "노트", IC.diary],
       ["photo", "사진첩", IC.photo],
-      ["set", "My", IC.person]
+      ["set", "설정", IC.person]
     ];
     $("#tabbar").innerHTML = tabs.map(function (t) {
       return '<button class="tab' + (current === t[0] ? " active" : "") + '" data-act="nav" data-screen="' + t[0] + '">' +
@@ -7637,7 +7832,51 @@
       return;
     }
 
-    if (act === "editDday") { openDdaySheet(); return; }
+    /* v58: 프로필·기념일 편집은 홈이 아니라 My 탭에서 열어요 */
+    if (act === "openDday") { openDdaySheet(); return; }
+
+    /* v58: 홈 위젯 설정 — 켜기/끄기 · 순서(↑↓) · 기본값 되돌리기 */
+    if (act === "openHomeWidgets") { openSheet(formHomeWidgets(), null); return; }
+    if (act === "hwToggle") {
+      var hwId = el.getAttribute("data-id");
+      if (hwById(hwId)) {
+        var hwSt = hwState();
+        hwSt.on[hwId] = !hwSt.on[hwId];
+        hwSet(hwSt); hwPaintSheet();
+        if (current === "home") renderHome();
+      }
+      return;
+    }
+    if (act === "hwMove") {
+      var mvId = el.getAttribute("data-id");
+      var mvDir = el.getAttribute("data-dir") === "1" ? 1 : -1;
+      var mvSt = hwState(), at = mvSt.order.indexOf(mvId), to = at + mvDir;
+      if (at >= 0 && to >= 0 && to < mvSt.order.length) {
+        mvSt.order.splice(at, 1);
+        mvSt.order.splice(to, 0, mvId);
+        hwSet(mvSt); hwPaintSheet();
+        if (current === "home") renderHome();
+      }
+      return;
+    }
+    if (act === "hwReset") {
+      hwSet(null); hwPaintSheet();
+      if (current === "home") renderHome();
+      toast("홈 위젯을 기본값으로 되돌렸어요");
+      return;
+    }
+    /* 홈 위젯을 누르면 그 기록이 있는 곳으로 */
+    if (act === "hwGoExp") {
+      var expSeg = hwExpenseTarget();
+      if (expSeg) S.ui.seg = expSeg;
+      go("diary", { keepSeg: !!expSeg });
+      return;
+    }
+    if (act === "hwGoTodo") { S.ui.seg = "todo"; go("diary", { keepSeg: true }); return; }
+    if (act === "hwGoPhoto") { go("photo"); return; }
+
+    /* v58: My 탭 「잠금 · 보관」 — 화면 잠금과 기록 PDF 보내기를 한 시트에 */
+    if (act === "lockArchiveSheet") { openSheet(formLockArchive(), null); return; }
 
     if (act === "fmt") {
       var fmtVal = el.getAttribute("data-fmt") === "Y" ? "Y" : "D";

@@ -1,6 +1,6 @@
 """투로그 v55 확인 — 연속 달력 하단 패널의 «×」 삭제 버튼 제거 + 탭을 옮겨도 달력이 남지 않게.
 
-1) 버전: sw.js 캐시 twolog-v57 · APP_VERSION v57 · My 탭 「버전 v57」
+1) 버전: sw.js 캐시 twolog-v58 · APP_VERSION v58 · My 탭 「버전 v58」
 2) 연속 달력(달력 아이콘)을 켜면 화면 아래 «고른 날» 패널에 그날 일정이 그대로 보임
    · 오늘 날짜 일정 4개 · 제목·이름·색띠 그대로
 3) 그 패널의 일정 줄에는 «×» 삭제 버튼이 없음 (IMG_4783)
@@ -237,9 +237,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     css = page.request.get(URL + "styles.css").text()
-    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js,
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v54 문자열이 남아 있지 않음",
           "twolog-v54" not in sw and 'APP_VERSION = "v54"' not in app_js)
@@ -259,7 +259,7 @@ with sync_playwright() as p:
     TODAY, MOVIE = D["today"], D["movie"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v57」", ver.strip() == "버전 v57", ver)
+    check("My 탭 맨 위에 「버전 v58」", ver.strip() == "버전 v58", ver)
 
     # ==================================================================
     # 2. 연속 달력 — 아래 패널에 일정은 그대로

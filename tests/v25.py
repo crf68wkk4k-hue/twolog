@@ -108,9 +108,9 @@ with sync_playwright() as p:
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
     sync_src = page.request.get(URL + "sync.js").text()
-    check("sw.js 캐시 버전 twolog-v57", 'const VERSION = "twolog-v57"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v58"' in sw,
           [l for l in sw.splitlines() if "VERSION" in l][:1])
-    check("app.js 버전 상수 v57", 'var APP_VERSION = "v57"' in app_js)
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v58"' in app_js)
     check("sync.js CONFIG.supabaseUrl 반영", PROJ in sync_src,
           [l.strip() for l in sync_src.splitlines() if "supabaseUrl:" in l][:1])
     check("sync.js CONFIG.supabaseAnonKey 반영(publishable)", PUB_KEY in sync_src)
@@ -219,9 +219,13 @@ with sync_playwright() as p:
               offline: /오프라인/.test(s.innerText),
               code: (window.TwoLogStore.couple.myCode() || '')};
     })()""")
-    check("My 탭 맨 윗줄 「버전 v57」", "v57" in my["ver"], my["ver"])
+    check("My 탭 맨 윗줄 「버전 v58」", "v58" in my["ver"], my["ver"])
     check("My 탭에 가입 이메일 표시", EMAIL in my["txt"], my["txt"][:120])
-    check("동기화 「두 대 실시간 동기화 중」 · 배지 「자동」", my["synced"] and "자동" in my["chip"], my["chip"])
+    # v58: My 탭의 «동기화» 카드는 없어지고(이 폰에만 저장) 커플 카드로 정리됐습니다
+    check("v58: My 탭에 동기화 카드가 없고 커플 카드·계정 표시가 있음",
+          my["synced"] is False and "계정 및 커플 연결" in my["txt"]
+          and page.locator('#s-set [data-act="syncNow"]').count() == 0,
+          (my["synced"], my["chip"]))
     check("계정 만들 때 초대 코드 6자리가 자동 생성", re.fullmatch(r"\d{6}", my["code"]) is not None, my["code"])
     page.screenshot(path=os.path.join(SHOT, "my-v25-remote.png"))
 
@@ -269,10 +273,12 @@ with sync_playwright() as p:
       members: window.TwoLogStore.couple.memberCount(),
       connected: !!((window.TwoLogUI.state || {}).link || {}).connected,
       chip: (document.querySelector('#s-set [data-act="linkSheet"]') || {}).textContent || '',
+      linked: /연결됨/.test(document.getElementById('s-set').innerText),
       toast: (document.getElementById('toast') || {}).textContent || ''
     }))()""")
     check("상대 코드를 넣으면 커플이 연결됨", joined["members"] == 2 and joined["connected"], joined)
-    check("My 탭 연결 표시가 「연결됨」으로 바뀜", "연결됨" in joined["chip"], joined["chip"])
+    check("My 탭 연결 표시가 「연결됨」으로 바뀜 (가운데 🤎 · 커플 연결됨)",
+          joined["linked"] is True and "🤎" in joined["chip"], (joined["linked"], joined["chip"]))
     page.screenshot(path=os.path.join(SHOT, "link-v25-connected.png"))
 
     # 연결된 뒤에도 내 초대 코드는 그대로 보임
@@ -416,7 +422,10 @@ with sync_playwright() as p:
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(500)
     chip = page.evaluate("document.querySelector('#s-set').innerText.replace(/\\s+/g,' ')")
-    check("local 모드 My 탭에 「로컬」 표시", "로컬" in chip and "이 기기에 저장 중" in chip, chip[:120])
+    # v58: 「로컬」 배지가 있던 동기화 카드는 없어졌지만, My 탭은 예전처럼 정상으로 뜹니다
+    check("v58: local 모드 My 탭이 정상 (동기화 카드만 없음 · 커플 카드·메뉴 그대로)",
+          "계정 및 커플 연결" in chip and "꾸미기" in chip and "알림 설정" in chip
+          and "이 기기에 저장 중" not in chip, chip[:160])
     check("local 모드에서 콘솔/스크립트 오류 없음", len(errs) == 0, errs[:3])
     page.screenshot(path=os.path.join(SHOT, "my-v25-local.png"))
     ctx.close()
