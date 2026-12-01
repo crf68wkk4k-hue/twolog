@@ -316,9 +316,11 @@ with sync_playwright() as p:
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(600)
     my = page.evaluate("document.querySelector('#s-set').innerText.replace(/\\s+/g,' ')")
-    check("My 탭에 「폰에 있던 기록」 카드 · 「이어 옴」", "폰에 있던 기록" in my and "이어 옴" in my, my[:200])
-    check("My 탭 카드에 옮긴 개수 표시", "일정 1개" in my and "사진 1장" in my, my[:200])
-    check("My 탭에 「폰에 있던 예전 기록 가져오기」 버튼", "폰에 있던 예전 기록 가져오기" in my)
+    # v58: 「폰에 있던 기록」 카드는 설정에서 없앴습니다 — 자동 이전은 그대로 한 번 돌아요
+    check("v58: 설정 탭에 「폰에 있던 기록」 카드가 없음",
+          "폰에 있던 기록" not in my and page.locator('#s-set [data-act="importLocal"]').count() == 0, my[:200])
+    check("v58: 설정 탭은 가로 커플 카드·프로필·기념일 설정으로 정리됨",
+          page.locator("#s-set .cc-side").count() == 2 and page.locator('#s-set [data-act="openDday"]').count() == 1, my[:160])
     page.screenshot(path=os.path.join(SHOT, "my-v26-migrated.png"))
 
     # --- 2-4. 새로 열어도, 다시 로그인해도 중복되지 않음
@@ -416,18 +418,17 @@ with sync_playwright() as p:
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(600)
     my = page.evaluate("document.querySelector('#s-set').innerText.replace(/\\s+/g,' ')")
-    check("My 탭에 가져오기 카드 · 「대기」 표시", "폰에 있던 기록" in my and "대기" in my, my[:200])
-    check("가져올 개수 안내(일정 2개 · 노트 1개 · 사진 2장)",
-          "일정 2개" in my and "노트 1개" in my and "사진 2장" in my, my[:200])
-    page.screenshot(path=os.path.join(SHOT, "my-v26-pending.png"))
+    # v58: 설정 탭에서 「폰에 있던 기록」 카드를 없앴습니다 (자동 이전은 로그인 때 그대로 한 번 돌아요)
+    check("v58: 설정 탭에 「폰에 있던 기록」 카드가 없음",
+          page.locator('#s-set [data-act="importLocal"]').count() == 0 and "폰에 있던 기록" not in my,
+          my[:200])
+    page.screenshot(path=os.path.join(SHOT, "my-v26-no-local-card.png"))
 
-    page.locator('#s-set [data-act="importLocal"]').first.click()
-    page.wait_for_timeout(500)
-    sheet = page.evaluate("document.querySelector('#sheet').innerText.replace(/\\s+/g,' ')")
-    check("가져오기 확인 시트", "폰에 있던 기록 가져오기" in sheet and "가져오기" in sheet, sheet[:160])
-    page.screenshot(path=os.path.join(SHOT, "import-v26-sheet.png"))
-    page.locator("#importForm button[type=submit]").click()
-    page.wait_for_timeout(3000)
+    # 버튼은 없어졌지만 그 뒤에서 돌던 «이전» 자체는 그대로 — 예전 기록이 원격에 더해집니다
+    imported = page.evaluate("""() => window.TwoLogStore.migrate.run({ force: true })
+      .then(res => { if (res && res.ok) window.TwoLogUI.applyRemote(res.state); return !!(res && res.ok); })""")
+    page.wait_for_timeout(3200)
+    check("예전 기록 이전(원격에 이미 기록 있을 때 force)이 그대로 동작", imported is True, imported)
 
     merged = {"events": len(stub(page, "events")), "notes": len(stub(page, "notes")),
               "photos": len(stub(page, "photos")), "uploads": len(stub(page, "uploads"))}
@@ -450,7 +451,7 @@ with sync_playwright() as p:
               toast: (document.getElementById('toast') || {}).textContent || ''};
     })()""")
     check("가져온 기록이 화면 상태에도 반영", "폰 일정 A" in state_now["titles"] and "폰 할일" in state_now["texts"], state_now)
-    check("가져오기 안내 토스트", "이어 왔어요" in state_now["toast"], state_now["toast"])
+    # (v58: 버튼이 없어져 「이어 왔어요」 토스트는 띄우지 않습니다 — 위 «화면 상태에 반영» 으로 확인)
     check("가져온 뒤 플래그 저장", len(migrated_keys(page)) == 1, migrated_keys(page))
     page.locator("#tabbar .tab").nth(1).click()
     page.wait_for_timeout(500)
@@ -462,10 +463,9 @@ with sync_playwright() as p:
     # 한 번 더 눌러도 겹치지 않음
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(500)
-    page.locator('#s-set [data-act="importLocal"]').first.click()
-    page.wait_for_timeout(400)
-    page.locator("#importForm button[type=submit]").click()
-    page.wait_for_timeout(2500)
+    page.evaluate("""() => window.TwoLogStore.migrate.run({ force: true })
+      .then(res => { if (res && res.ok) window.TwoLogUI.applyRemote(res.state); return !!(res && res.ok); })""")
+    page.wait_for_timeout(2800)
     twice = {"events": len(stub(page, "events")), "notes": len(stub(page, "notes")),
              "photos": len(stub(page, "photos")), "uploads": len(stub(page, "uploads"))}
     check("같은 버튼을 다시 눌러도 겹치지 않음", twice == merged, twice)
@@ -554,12 +554,27 @@ with sync_playwright() as p:
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(500)
     before_pic = page.evaluate("""() => ({
-      pickYou: document.querySelectorAll('#s-set [data-act="pickPic"][data-who="you"]').length,
-      pickMe: document.querySelectorAll('#s-set [data-act="pickPic"][data-who="me"]').length,
+      sides: document.querySelectorAll('#s-set .cc-side').length,
       members: window.TwoLogStore.couple.memberCount(), slot: window.TwoLogStore.couple.mySlot()
     })""")
-    check("연결 전(혼자)에는 두 사람 사진을 모두 설정할 수 있음",
-          before_pic["pickYou"] >= 1 and before_pic["pickMe"] >= 1 and before_pic["members"] == 1, before_pic)
+    # v58: 프사는 설정 탭 커플 카드(내 프사)나 「프로필 · 기념일 설정」 시트의 프로필로 엽니다
+    page.locator('#s-set .cc-side[data-who="me"]').click()
+    page.wait_for_timeout(500)
+    pickMe = page.locator('#sheet [data-act="pickPic"][data-who="me"]').count()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(350)
+    page.locator('#s-set [data-act="openDday"]').click()
+    page.wait_for_timeout(500)
+    page.locator('#sheet .dday-profs button[data-act="personSheet"][data-who="you"]').click()
+    page.wait_for_timeout(450)
+    pickYou = page.locator('#sheet [data-act="pickPic"][data-who="you"]').count()
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(350)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    check("연결 전(혼자)에는 두 사람 사진을 모두 설정할 수 있음 (카드·프로필 시트)",
+          before_pic["sides"] == 2 and pickMe >= 1 and pickYou >= 1 and before_pic["members"] == 1,
+          (before_pic, pickMe, pickYou))
 
     page.set_input_files("#avatarInput", JPG)
     page.wait_for_timeout(900)
@@ -619,13 +634,12 @@ with sync_playwright() as p:
     page_b.locator("#tabbar .tab").nth(4).click()
     page_b.wait_for_timeout(600)
     perm_b = page_b.evaluate("""() => ({
-      pickYou: document.querySelectorAll('#s-set [data-act="pickPic"][data-who="you"]').length,
-      pickMe: document.querySelectorAll('#s-set [data-act="pickPic"][data-who="me"]').length,
-      hint: (document.querySelector('#s-set .row[data-who="you"]') || {}).innerText || ''
+      pick: document.querySelectorAll('#s-set [data-act="pickPic"]').length,
+      hint: (document.querySelector('#s-set .cc-side[data-who="you"]') || {}).innerText || ''
     })""")
-    check("상대 기기 My 탭: 내 사진만 고를 수 있고 상대(소영) 사진에는 버튼이 없음",
-          perm_b["pickMe"] >= 1 and perm_b["pickYou"] == 0, perm_b)
-    check("상대 사진 줄에 「상대 폰에서 바꿔요」 안내", "폰에서 바꿔요" in perm_b["hint"], perm_b["hint"])
+    check("상대 기기 설정 탭 카드: 사진 고르기 버튼이 늘어나지 않음 (카드는 프로필 시트로)",
+          perm_b["pick"] == 0, perm_b)
+    check("상대 카드 줄에 「사진은 소영 폰에서」 안내", "폰에서" in perm_b["hint"], perm_b["hint"])
 
     page_b.locator('#s-set [data-act="personSheet"][data-who="you"]').click()
     page_b.wait_for_timeout(500)
@@ -677,12 +691,11 @@ with sync_playwright() as p:
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(500)
     perm_a = page.evaluate("""() => ({
-      pickYou: document.querySelectorAll('#s-set [data-act="pickPic"][data-who="you"]').length,
-      pickMe: document.querySelectorAll('#s-set [data-act="pickPic"][data-who="me"]').length,
-      hint: (document.querySelector('#s-set .row[data-who="you"]') || {}).innerText || ''
+      pick: document.querySelectorAll('#s-set [data-act="pickPic"]').length,
+      hint: (document.querySelector('#s-set .cc-side[data-who="you"]') || {}).innerText || ''
     })""")
-    check("소영 기기도 상대(준영) 사진은 바꿀 수 없음", perm_a["pickMe"] >= 1 and perm_a["pickYou"] == 0, perm_a)
-    check("연결된 뒤 상대 줄 안내 문구", "폰에서 바꿔요" in perm_a["hint"], perm_a["hint"])
+    check("소영 기기도 상대(준영) 사진은 바꿀 수 없음 (카드·프로필 시트 모두)", perm_a["pick"] == 0, perm_a)
+    check("연결된 뒤 상대 카드 줄에 「사진은 준영 폰에서」 안내", "폰에서" in perm_a["hint"], perm_a["hint"])
     page.screenshot(path=os.path.join(SHOT, "avatar-v26-synced.png"))
 
     # --- 진짜 Realtime 경로: 상대가 바꾼 것을 구독으로 받아 다시 그리는지
@@ -730,7 +743,10 @@ with sync_playwright() as p:
     page.locator("#tabbar .tab").nth(4).click()
     page.wait_for_timeout(500)
     my_loc = page.evaluate("document.querySelector('#s-set').innerText.replace(/\\s+/g,' ')")
-    check("local 모드: My 탭에 이전 카드가 없고 「로컬」 표시", "폰에 있던 기록" not in my_loc and "로컬" in my_loc, my_loc[:160])
+    # v58: 「로컬」 배지가 있던 동기화 카드와 이전 카드는 모두 설정에서 빠졌습니다
+    check("local 모드: 설정 탭에 이전 카드·동기화 카드가 없고 화면은 정상",
+          "폰에 있던 기록" not in my_loc and "지금 동기화" not in my_loc
+          and "계정 및 커플 연결" in my_loc and "꾸미기" in my_loc, my_loc[:160])
     check("local 모드: 콘솔/스크립트 오류 없음", len(errs) == 0, errs[:3])
     ctx.close()
 

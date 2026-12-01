@@ -111,8 +111,11 @@ def tab(page, idx, wait=520):
 
 
 def open_dday(page):
-    page.locator("#s-home .dday").click()
-    page.wait_for_timeout(480)
+    """v58: 프로필·기념일 편집은 홈 D-day 카드가 아니라 설정 탭의 「프로필 · 기념일 설정」에서 엽니다."""
+    page.locator("#tabbar .tab").nth(4).click()
+    page.wait_for_timeout(420)
+    page.locator('#s-set [data-act="openDday"]').click()
+    page.wait_for_timeout(700)
 
 
 with sync_playwright() as p:
@@ -262,6 +265,7 @@ with sync_playwright() as p:
     page.fill('#sheetForm input[name="since"]', "2025-11-16")
     page.locator("#sheetForm button[type=submit]").click()
     page.wait_for_timeout(650)
+    tab(page, 0, 480)          # v58: 편집을 연 화면은 설정 탭 — 홈으로 돌아와 확인
     home = page.locator("#s-home .dday").inner_text()
     check("홈 D-day 그대로 (D+…)", re.search(r"D\+\d+", home) is not None, home[:120])
     open_dday(page)

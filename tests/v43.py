@@ -110,6 +110,13 @@ def tab(page, idx, wait=520):
     page.locator("#tabbar .tab").nth(idx).click()
     page.wait_for_timeout(wait)
 
+def open_dday(page):
+    """v58: 프로필·기념일 편집은 홈 D-day 카드가 아니라 설정 탭의 「프로필 · 기념일 설정」에서 엽니다."""
+    page.locator("#tabbar .tab").nth(4).click()
+    page.wait_for_timeout(420)
+    page.locator('#s-set [data-act="openDday"]').click()
+    page.wait_for_timeout(700)
+
 
 def open_new_diary(page):
     page.locator("#s-diary .d41-new").click()
@@ -517,9 +524,7 @@ with sync_playwright() as p:
     pageE.evaluate("(s) => localStorage.setItem('twolog:v1:state', s)", demoE)
     pageE.reload(wait_until="networkidle")
     pageE.wait_for_timeout(900)
-    tab(pageE, 0, 560)
-    pageE.locator("#s-home .dday").click()
-    pageE.wait_for_timeout(700)
+    open_dday(pageE)
     dd = pageE.evaluate("""() => {
       const sh = document.querySelector('#sheet');
       const hd = sh.querySelector('.sheet-hd');
@@ -805,7 +810,10 @@ with sync_playwright() as p:
           cardD and "서버 왕복에도" in (cardD["body"] or "") and cardD["thumbs"] == 1, cardD)
     # (d) 프로필(생일)도 서버 왕복 뒤에도 남아야 해요
     tab(pageD, 4, 700)
-    pageD.locator('#s-set [data-act="personSheet"][data-who="you"]').click()
+    # v58: 아직 연결 전(한 사람)이면 설정 탭의 상대 프사는 커플 연결 시트로 가므로,
+    #       상대 프로필은 「프로필 · 기념일 설정」 시트의 「준영 프로필 편집」으로 엽니다
+    open_dday(pageD)
+    pageD.locator('#sheet .dday-profs button[data-act="personSheet"][data-who="you"]').click()
     pageD.wait_for_timeout(600)
     prof0 = pageD.evaluate("""() => { const sh = document.querySelector('#sheet');
       const b = sh.querySelector('input[name=bday]');
@@ -831,9 +839,12 @@ with sync_playwright() as p:
     pageD.wait_for_timeout(1600)
     savedP = pageD.evaluate("""() => ({b: ((window.__app.state.couple || {}).birthdays || {}).you || ''})""")
     check("저장하면 준영 생일이 1996-03-09 로 남음", savedP["b"] == "1996-03-09", savedP)
+    # v58: 기념일 시트에서 연 프로필은 저장하면 그 시트로 돌아오므로, 닫고 다음으로
+    pageD.keyboard.press("Escape")
+    pageD.wait_for_timeout(450)
     # 기념일 & 생일 요약 줄에도 바로
     tab(pageD, 0, 600)
-    pageD.locator("#s-home .dday").click()
+    open_dday(pageD)
     pageD.wait_for_timeout(700)
     mileNow = pageD.evaluate("(document.querySelector('#sheet .mile-d[data-bdtxt=\\'you\\']') || {}).textContent || ''")
     check("기념일 & 생일 요약 줄에 「3월 9일」이 바로 보임", "3월 9일" in mileNow, mileNow)
@@ -846,7 +857,10 @@ with sync_playwright() as p:
     check("새로고침(서버에서 다시 읽기)해도 두 사람 생일이 그대로",
           prof1.get("you") == "1996-03-09" and bool(prof1.get("me")), prof1)
     tab(pageD, 4, 700)
-    pageD.locator('#s-set [data-act="personSheet"][data-who="you"]').click()
+    # v58: 아직 연결 전(한 사람)이면 설정 탭의 상대 프사는 커플 연결 시트로 가므로,
+    #       상대 프로필은 「프로필 · 기념일 설정」 시트의 「준영 프로필 편집」으로 엽니다
+    open_dday(pageD)
+    pageD.locator('#sheet .dday-profs button[data-act="personSheet"][data-who="you"]').click()
     pageD.wait_for_timeout(600)
     profVal = pageD.evaluate("(document.querySelector('#sheet input[name=bday]') || {}).value || ''")
     check("프로필을 다시 열면 생일 칸에 1996-03-09 가 채워져 있음", profVal == "1996-03-09", profVal)

@@ -106,6 +106,13 @@ def tab(page, idx, wait=520):
     page.locator("#tabbar .tab").nth(idx).click()
     page.wait_for_timeout(wait)
 
+def open_dday(page):
+    """v58: 프로필·기념일 편집은 홈 D-day 카드가 아니라 설정 탭의 「프로필 · 기념일 설정」에서 엽니다."""
+    page.locator("#tabbar .tab").nth(4).click()
+    page.wait_for_timeout(420)
+    page.locator('#s-set [data-act="openDday"]').click()
+    page.wait_for_timeout(700)
+
 
 def seed_demo(page, extra_list=False):
     page.goto(URL + "?demo=1", wait_until="networkidle")
@@ -186,7 +193,7 @@ with sync_playwright() as p:
     watch(pageA, errsA)
     seed_demo(pageA)
     tab(pageA, 0, 560)
-    pageA.locator("#s-home .dday").click()
+    open_dday(pageA)
     pageA.wait_for_timeout(700)
     d1 = pageA.evaluate("""() => {
       const sh = document.querySelector('#sheet');
@@ -304,7 +311,7 @@ with sync_playwright() as p:
     pageA.wait_for_timeout(300)
     # 다시 열어도 세 칸에 그대로
     tab(pageA, 0, 480)
-    pageA.locator("#s-home .dday").click()
+    open_dday(pageA)
     pageA.wait_for_timeout(600)
     pageA.locator('#sheet .dday-profs button[data-act="personSheet"][data-who="me"]').click()
     pageA.wait_for_timeout(520)
@@ -631,7 +638,7 @@ with sync_playwright() as p:
 
     # (f) 생일 저장 → 서버 settings birthdays 에 YYYY-MM-DD 로
     tab(pageD, 0, 520)
-    pageD.locator("#s-home .dday").click()
+    open_dday(pageD)
     pageD.wait_for_timeout(600)
     pageD.locator('#sheet .dday-profs button[data-act="personSheet"][data-who="me"]').click()
     pageD.wait_for_timeout(520)

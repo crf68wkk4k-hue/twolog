@@ -7418,7 +7418,9 @@
       ' aria-label="' + esc(c.you) + ' 프로필">' +
       '<span class="cc-av' + (avPic("you") ? " pic" : "") + '" style="background:' + avColor("you") + '">' + avInner("you") + "</span>" +
       '<span class="cc-nm">' + esc(c.you) + "</span>" +
-      '<span class="cc-sub">' + (li.connected ? "커플 연결됨" : "초대 코드로 연결") + "</span></button>";
+      '<span class="cc-sub">' + (li.connected
+        ? (canEditAvatar("you") ? "커플 연결됨" : "사진은 " + esc(c.you) + " 폰에서")
+        : "초대 코드로 연결") + "</span></button>";
     h += "</div>";
     /* 프로필 · 기념일 설정 — 커플 카드 바로 아래에서 기존 시트(프로필 편집 · 기념일 & 생일)로 */
     h += '<button type="button" class="cc-set" data-act="openDday">' +
