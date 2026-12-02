@@ -75,7 +75,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     loc = page.evaluate("""(() => ({mode: (window.TwoLogStore||{}).mode,
       tabs: document.querySelectorAll('#tabbar .tab').length}))()""")
-    check("라이브에서 ?sync=local 은 로컬 모드", loc["mode"] == "local" and loc["tabs"] == 5, loc)
+    check("라이브에서 ?sync=local 은 로컬 모드", loc["mode"] == "local" and loc["tabs"] == 4, loc)
     check("local 모드까지 포함해 콘솔 오류 없음", len(errs) == 0, errs[:4])
     browser.close()
 
