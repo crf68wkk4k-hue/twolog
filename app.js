@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v71";
+  var APP_VERSION = "v72";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -612,6 +612,71 @@
     if (L === null) return "#111111";
     return L <= 0.09 ? "#FFFFFF" : "#111111";
   }
+  /* ==========================================================================
+     v72: 고른 색을 «원색 그대로» 칠하기 위한 두 가지 계산 (IMG_4872)
+     --------------------------------------------------------------------------
+     · 채워진 칩·버튼·토글 = 고른 색 그대로(raw). 흰 바탕 대비를 맞추려고 RGB 를
+       깎아 내리면 레몬 옐로(#EFD353)가 칙칙한 황토색이 되어 «고른 색과 다르다»는
+       말을 듣습니다. 그래서 바탕은 손대지 않습니다.
+     · 그 바탕 위의 글씨(ink)는 밝기에 따라 검정/흰색 — 흰 글씨보다 검정이 더 잘
+       보이는 순간(휘도 0.179)을 기준으로 고릅니다.
+     · 흰 바탕에 «직접» 쓰는 글씨·아이콘·점(tint)만 읽히는 만큼 보정합니다.
+       색조(hue)와 채도는 그대로 두고 밝기만 낮춰, 노란색은 «진한 노랑»으로 남아요.
+     ========================================================================== */
+  function hexToHsl(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+    var n = parseInt(h, 16);
+    var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    var l = (mx + mn) / 2, s = 0, hue = 0;
+    if (d) {
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) hue = (g - b) / d + (g < b ? 6 : 0);
+      else if (mx === g) hue = (b - r) / d + 2;
+      else hue = (r - g) / d + 4;
+      hue *= 60;
+    }
+    return { h: hue, s: s, l: l };
+  }
+  function hslToHex(hue, s, l) {
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+    var m = l - c / 2, r = 0, g = 0, b = 0;
+    if (hue < 60) { r = c; g = x; }
+    else if (hue < 120) { r = x; g = c; }
+    else if (hue < 180) { g = c; b = x; }
+    else if (hue < 240) { g = x; b = c; }
+    else if (hue < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    var h2 = function (v) {
+      var n = Math.round(Math.max(0, Math.min(1, v + m)) * 255);
+      return ("0" + n.toString(16)).slice(-2);
+    };
+    return ("#" + h2(r) + h2(g) + h2(b)).toUpperCase();
+  }
+  var TINT_TARGET = 0.30;     /* 흰 바탕 대비 약 3:1 — 글씨가 읽히는 만큼만 (4.5:1 은 너무 칙칙) */
+  function tintForLight(hex) {
+    var v = String(hex || "").toUpperCase();
+    var L = lumOf(v);
+    if (L === null) return v;
+    if (L <= TINT_TARGET) return v;
+    var hsl = hexToHsl(v);
+    if (!hsl) return v;
+    var s = Math.min(1, hsl.s), l = hsl.l, out = v, guard = 0;
+    while (lumOf(out) > TINT_TARGET && l > 0.14 && guard < 80) {
+      l = Math.max(0.14, l - 0.015);
+      out = hslToHex(hsl.h, s, l);
+      guard++;
+    }
+    return out;
+  }
+  function fillInk(hex) {
+    var L = lumOf(hex);
+    if (L === null) return "#111111";
+    return L > 0.179 ? "#111111" : "#FFFFFF";
+  }
   function setOwnerColor(who, hex) {
     var v = String(hex || "").toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(v)) return;
@@ -759,13 +824,21 @@
     var t = S.theme || {};
     var ok = function (v) { v = String(v || "").toUpperCase(); return /^#[0-9A-F]{6}$/.test(v) ? v : ""; };
     var raw = tabAccentOf(k) || ok(t.homeTitleBg) || ok(t.name) || "";
-    var base = raw || (modeIsDark() ? "#F2F2F2" : "#111111");
-    var main = raw ? (modeIsDark() ? brightenForDark(raw) : deepenForLight(raw)) : base;
+    var dark = modeIsDark();
+    var base = raw || (dark ? "#F2F2F2" : "#111111");
+    /* v72: 채워진 칩·버튼은 «고른 원색 그대로» — 흰 바탕 대비를 맞추려고 깎지 않습니다 (IMG_4872) */
+    var main = raw ? (dark ? brightenForDark(raw) : raw) : base;
+    /* 글씨·아이콘·점처럼 바탕 위에 «직접» 칠하는 색만 읽히는 만큼 보정(tintForLight) */
+    var text = raw ? (dark ? brightenForDark(raw) : tintForLight(raw)) : base;
     var L = lumOf(raw || base);
+    var light = L !== null && L > 0.55;
     return {
-      raw: raw, main: main, ink: inkOn(main),
-      soft: rgba(main, 0.14), line: rgba(main, 0.45),
-      isLight: L !== null && L > 0.55
+      raw: raw, main: main, ink: fillInk(main), text: text,
+      soft: rgba(main, 0.14),
+      line: dark ? "rgba(255,255,255,0.18)" : (light ? "rgba(0,0,0,0.14)" : rgba(main, 0.45)),
+      /* v72: 아주 연한 색을 칠한 버튼·칩이 흰 바탕에서 묻히지 않게 두르는 얇은 테두리 */
+      edge: (light && !dark) ? "rgba(0,0,0,0.12)" : "",
+      isLight: light
     };
   }
   function brightenForDark(hex) {
@@ -781,23 +854,10 @@
     var h2 = function (n) { return ("0" + n.toString(16)).slice(-2); };
     return ("#" + h2(r) + h2(g) + h2(b)).toUpperCase();
   }
-  /* v62: 활성 탭·포인트 글자가 흰 바탕에서 4.5:1 이상으로 또렷하도록 —
-     고른 색이 너무 밝으면 흰 바탕과의 명도비가 4.5 가 될 때까지 조금씩 진하게 내려요. */
-  function deepenForLight(hex) {
-    var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-    var lum = function (x, y, z) {
-      var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-      return 0.2126 * f(x) + 0.7152 * f(y) + 0.0722 * f(z);
-    };
-    /* 흰 바탕(#FFFFFF) 대비 4.5:1 → L <= 1.05/4.5 - 0.05 */
-    var i = 0;
-    while (lum(r, g, b) > (1.05 / 4.5 - 0.05) && i < 16) {
-      r = Math.round(r * .86); g = Math.round(g * .86); b = Math.round(b * .86);
-      i += 1;
-    }
-    var h2 = function (n) { return ("0" + n.toString(16)).slice(-2); };
-    return ("#" + h2(r) + h2(g) + h2(b)).toUpperCase();
-  }
+  /* v72: 예전(v62)의 «색을 깎는 함수»는 없앴습니다 — 고른 색을 흰 바탕 대비 4.5:1 로
+     맞추려고 RGB 를 반복해서 깎는 바람에 레몬 옐로(#EFD353)가 황토색(#8A6D1E)이 되어
+     «포인트 색 반영이 왜 컬러랑 안 똑같지?» 라는 제보를 받았어요 (IMG_4872).
+     지금은 칠하는 자리는 원색 그대로, 글씨만 tintForLight 로 읽히는 만큼만 보정합니다. */
   function applyTheme() {
     var root = document.documentElement, t = S.theme || {};
     var dark = modeIsDark();
@@ -812,18 +872,24 @@
        v66: 탭마다 다른 색을 쓸 수 있어 그 화면(current)의 색으로 맞춥니다 */
     var ac = accentPick();
     if (ac) {
-      var acv = dark ? brightenForDark(ac) : deepenForLight(ac);
-      var aink = dark ? "#111111" : "#FFFFFF";
+      /* v72: --accent 는 «흰 바탕 위 글씨·테두리»용이라 아주 밝은 색만 읽히게 보정하고,
+         칠하는 자리(--fill·--chip-on·--btn·--point)는 고른 원색 그대로 씁니다. */
+      var acv = dark ? brightenForDark(ac) : tintForLight(ac);
+      var afill = dark ? brightenForDark(ac) : ac;
+      var aink = fillInk(afill);
       root.style.setProperty("--accent", acv);
       root.style.setProperty("--accent-ink", aink);
       /* v66: 선택 칩(노트 탭·리스트 칩)도 그 탭의 포인트 색으로 */
-      root.style.setProperty("--chip-on", acv);
+      root.style.setProperty("--chip-on", afill);
       root.style.setProperty("--chip-on-ink", aink);
+      /* v72: 화면 모드 칸·토글처럼 «칠하는» 자리 — 원색 + 밝기에 맞춘 글씨 + 얇은 테두리 */
+      root.style.setProperty("--fill", afill);
+      root.style.setProperty("--fill-ink", aink);
+      root.style.setProperty("--fill-edge",
+        (!dark && lumOf(ac) !== null && lumOf(ac) > 0.55) ? "inset 0 0 0 1px rgba(0,0,0,.12)" : "none");
     } else {
-      root.style.removeProperty("--accent");
-      root.style.removeProperty("--accent-ink");
-      root.style.removeProperty("--chip-on");
-      root.style.removeProperty("--chip-on-ink");
+      ["--accent", "--accent-ink", "--chip-on", "--chip-on-ink", "--fill", "--fill-ink", "--fill-edge"]
+        .forEach(function (k) { root.style.removeProperty(k); });
     }
     /* 예전 테마 이름(--nm · --log)은 포인트 색으로 합쳤어요 */
     ["--nm", "--nm-soft", "--nm-line", "--nm-dot", "--log", "--log-soft", "--log-line", "--log-sw",
@@ -2614,8 +2680,8 @@
        v69: 겉 테두리선은 완전히 지웠어요 (연한 색이어도 선을 두르지 않음) — 바탕색만으로 카드가 보입니다. */
     var np = tabPaint("diary");
     h += '<button type="button" class="ncard new" data-act="addGroup" data-tab="' + k +
-      '" style="background:' + np.soft + ";color:" + np.main + '">' +
-      '<span class="ap" style="color:' + np.main + '">' + IC.plus + '</span><span>새 리스트</span></button>';
+      '" style="background:' + np.soft + ";color:" + np.text + '">' +
+      '<span class="ap" style="color:' + np.text + '">' + IC.plus + '</span><span>새 리스트</span></button>';
     h += "</div>";
     h += '<div style="height:18px"></div>';
     return h;
@@ -5490,7 +5556,7 @@
   function renderPhotoSearch() {
     var pp = tabPaint("photo");
     var h = '<header class="hdr hdr-min hdr-psrch' + capCls("photo") + '"' + capStyle("photo") +
-      ' data-pg="photo" style="--psrch:' + pp.main + '">' +
+      ' data-pg="photo" style="--psrch:' + pp.text + '">' +
       '<div class="psb">' +
       '<span class="psb-ic" aria-hidden="true">' + IC.search + "</span>" +
       '<input type="text" id="photoSearchBarInput" class="psb-in" value="' + esc(photoSearchQ) +
@@ -5751,6 +5817,7 @@
      아래에도 흰 여백이 남습니다(IMG_4849). */
   var PHOTO_DAY_GAP = 20;       /* v62: 날짜 블록 사이 — 20px */
   var PHOTO_SIDE_MIN = 12;      /* v68: 위·아래 흰 여백을 남기는 최소 높이 */
+  var PHOTO_TOP_GAP = 32;       /* v72: 들어올 때 아이콘 줄(🔍 📅 +) 아래 위 여백 — 「한 칸 위로」(IMG_4873) */
   var PHOTO_FIT_MAX = 3;        /* v68: 한 화면에 보이는 날짜 수 — 최근 3일 */
   /* v68: 들어올 때 잠깐 숨겨 둔 «이전 날짜 블록»을 스크롤을 시작하면 그대로 드러내기.
      (자리·높이는 그대로라 스크롤이 튀지 않고, 위 여백이 사라지며 지난 날짜가 이어집니다) */
@@ -5847,8 +5914,13 @@
     /* v68: 남는 높이를 위·아래 «똑같이» 나누어 들어올 때 위아래 대칭인 흰 여백으로 (IMG_4857).
        · 보이는 날짜(최근 3일) 위의 «이전 날짜들»은 자리만 잡아 두고 잠깐 숨깁니다(visibility).
          그래서 들어올 때 위쪽 자리에 잘린 사진 조각이 1px도 비치지 않고 흰 여백만 보여요.
-       · 스크롤을 시작하면 그 이전 날짜들이 그대로 드러납니다(자리가 그대로라 화면이 튀지 않음). */
+       · 스크롤을 시작하면 그 이전 날짜들이 그대로 드러납니다(자리가 그대로라 화면이 튀지 않음).
+       v72: 다만 위 여백이 «아이콘 줄 아래 한 칸» 이상 내려와 화면이 비어 보인다는 요청(IMG_4873)에
+       따라, 위 여백은 PHOTO_TOP_GAP(32px)까지만 두고 남는 높이는 모두 아래로 보냅니다.
+       위로 스크롤하면 이전 날짜가 드러나는 동작·숨김 처리는 그대로예요. */
     var side = Math.max(0, Math.floor((avail - sum) / 2));
+    var topGap = Math.min(side, PHOTO_TOP_GAP);
+    var bottomGap = Math.max(0, avail - sum - topGap);
     pdays.style.setProperty("--pday-gap", gap + "px");
     pdays.style.marginTop = "0px";
     pdays.style.marginBottom = "0px";
@@ -5860,15 +5932,17 @@
         for (var h2 = 0; h2 < days.length - fit; h2++) days[h2].classList.add("phide");
         /* 스크롤이 날짜 머리에 멈출 때(scroll-snap)도 들어올 때 자리(흰 여백 아래)에 머물게 */
         days[days.length - fit].classList.add("penter");
-        days[days.length - fit].style.scrollMarginTop = side + "px";
+        days[days.length - fit].style.scrollMarginTop = topGap + "px";
         photoHideOn = true;
       }
       body.style.paddingTop = "0px";
-      body.style.paddingBottom = Math.max(0, side - pbot) + "px";
+      body.style.paddingBottom = Math.max(0, bottomGap - pbot) + "px";
     } else {
-      /* 목록이 화면에 다 들어가면 지금까지처럼 세로 가운데 — 위·아래 같은 여백 */
-      body.style.paddingTop = side + "px";
-      body.style.paddingBottom = Math.max(0, side - pbot) + "px";
+      /* 목록이 화면에 다 들어가는 경우 — v72: 날짜가 둘 이상이면 위 여백을 «한 칸»(32px)으로
+         줄이고 남는 높이는 아래로 내립니다. 날짜가 하나뿐이면 예전처럼 세로 가운데. */
+      var top = fit >= 2 ? topGap : side;
+      body.style.paddingTop = top + "px";
+      body.style.paddingBottom = Math.max(0, avail - sum - top - pbot) + "px";
       photoHideOn = false;
     }
     /* 화면 밖 날짜 블록의 «자리 잡아 두기» 높이도 실제 높이로 — 스크롤이 튀지 않게 */
@@ -5878,6 +5952,7 @@
     /* 확인용 — 지금 화면에 온전히 들어가는 날짜 수와 그 위·아래 여백 */
     sec.setAttribute("data-pfit", String(fit));
     sec.setAttribute("data-pgap", String(side));
+    sec.setAttribute("data-ptop", String(Math.round(topGap)));
   }
   /* v39: 사진 목록의 맨 아래(가장 최근 날짜)로 — 목록이 짧으면 스크롤이 없어 그대로예요
      v41: 사진은 화면에 그려진 뒤 높이가 한 번 더 잡혀요. 그래서 바로 · 다음 프레임 ·
@@ -8135,11 +8210,19 @@
   }
   /* 아주 연한 색 — 흰 바탕에서 묻히지 않게 0.5px 테두리를 두릅니다 */
   function tmIsLight(hex) { var L = lumOf(hex); return L !== null && L > TM_LT; }
-  /* 그 포인트 색이 앱에 실제로 칠해지는 톤 (라이트는 진하게 · 다크는 밝게) */
+  /* 그 포인트 색이 앱에 실제로 칠해지는 톤 — v72: 채워진 바탕은 고른 원색 그대로(라이트),
+     흰 바탕 위 글씨·아이콘은 읽히는 만큼만 보정한 톤. 다크는 둘 다 밝게. */
   function tmAccentPaint() {
     var c = tabAccentOf();
-    if (!c) return "";
-    return modeIsDark() ? brightenForDark(c) : deepenForLight(c);
+    if (!c) return null;
+    var dark = modeIsDark();
+    var fill = dark ? brightenForDark(c) : c;
+    var L = lumOf(c);
+    return {
+      raw: c, fill: fill, ink: fillInk(fill),
+      text: dark ? brightenForDark(c) : tintForLight(c),
+      light: L !== null && L > TM_LT
+    };
   }
   /* v71: 포인트 색 하나를 앱 전체에 — 풀 네 탭의 색을 함께 이 색으로 맞춥니다 */
   function setAccent(hex) {
@@ -8173,27 +8256,31 @@
      일정 색이 없어졌으므로(v71) 포인트 색이 실제로 칠해지는 요소만 모았습니다:
      선택 칩 · 새 리스트 카드 · 주요 실행 버튼 · 하단 탭 아이콘. */
   function tmPreviewHtml() {
-    var accRaw = tabAccentOf();
-    var acc = tmAccentPaint() || "var(--accent)";
-    var accInk = accRaw ? (modeIsDark() ? "#111111" : "#FFFFFF") : "var(--accent-ink)";
+    var ap = tmAccentPaint();          /* v72: 채워진 바탕 = 원색 그대로 · 글씨 = 밝기에 따라 */
+    var acc = ap ? ap.fill : "var(--btn)";
+    var accInk = ap ? ap.ink : "var(--btn-text)";
+    var accTxt = ap ? ap.text : "var(--accent)";
+    var ring = (ap && ap.light && !modeIsDark()) ? "rgba(0,0,0,.12)" : "";
+    var ringRule = ring ? ";box-shadow:inset 0 0 0 1px " + ring : "";
     var selTab = "diary";          /* 미리 보기에서 선택된 탭 — 칩(메모·버킷리스트)과 같은 노트 */
     var h = '<div class="tm-prev">' +
       '<div class="tm-prev-hd"><span>미리 보기</span></div>' +
       '<div class="tm-prev-body">';
-    /* 카테고리 칩 — 선택된 「메모」는 포인트 색 채움, 「버킷리스트」는 그대로 */
-    h += '<div class="tp-chips"><span class="tp-chip on" style="background:' + acc + ";color:" + accInk + '">메모</span>' +
+    /* 카테고리 칩 — 선택된 「메모」는 포인트 색 원색으로 채움, 「버킷리스트」는 그대로 */
+    h += '<div class="tp-chips"><span class="tp-chip on" style="background:' + acc + ";color:" + accInk +
+      (ring ? ";border-color:" + ring : "") + '">메모</span>' +
       '<span class="tp-chip">버킷리스트</span></div>';
-    /* 새 리스트 카드 — 테두리 0px · 포인트 색 14% 바탕 + 진한 포인트 글씨/아이콘 */
+    /* 새 리스트 카드 — 테두리 0px · 포인트 색 14% 바탕 + 읽히는 포인트 글씨/아이콘 */
     h += '<div class="tp-card" style="background:color-mix(in srgb, ' + acc +
-      " 14%, var(--bg));color:" + acc + '">' +
+      " 14%, var(--bg));color:" + accTxt + '">' +
       '<span class="tp-plus">' + IC.plus + "</span><span>새 리스트</span></div>";
     /* 주요 실행 버튼 — 추가하기 */
-    h += '<div class="tp-btn" style="background:' + acc + ";color:" + accInk + '">' + IC.plus + "<span>추가하기</span></div>";
-    /* 하단 미니 탭바 — 선택된 탭 아이콘·글씨만 포인트 색 */
+    h += '<div class="tp-btn" style="background:' + acc + ";color:" + accInk + ringRule + '">' + IC.plus + "<span>추가하기</span></div>";
+    /* 하단 미니 탭바 — 선택된 탭 아이콘·글씨만 (흰 바탕에서 읽히는) 포인트 색 */
     h += '<div class="tp-tabs">';
     TM_TABS.forEach(function (t) {
       var on = t.k === selTab;
-      h += '<span class="tp-tab' + (on ? " on" : "") + '"' + (on ? ' style="color:' + acc + '"' : "") + ">" +
+      h += '<span class="tp-tab' + (on ? " on" : "") + '"' + (on ? ' style="color:' + accTxt + '"' : "") + ">" +
         IC[t.k] + "<b>" + t.n + "</b></span>";
     });
     h += "</div></div></div>";

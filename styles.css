@@ -1272,10 +1272,10 @@ html[data-mode="dark"] .bcard:active{background:var(--solid)}
   border:1px solid var(--line); border-radius:999px; transition:background .18s ease, border-color .18s ease}
 .tgl i{position:absolute; top:2px; left:2px; width:21px; height:21px; display:block; background:var(--bg);
   border-radius:50%; box-shadow:0 1px 2px rgba(28,28,30,.16); transition:left .18s ease, background .18s ease}
-.tgl.on{background:var(--accent); border-color:var(--accent)}
+.tgl.on{background:var(--fill, var(--accent)); border-color:var(--fill, var(--accent))}
 .tgl.on i{left:19px; background:var(--bg)}
 html[data-mode="dark"] .tgl{background:var(--surface); border-color:var(--off)}
-html[data-mode="dark"] .tgl.on{background:var(--accent); border-color:var(--accent)}
+html[data-mode="dark"] .tgl.on{background:var(--fill, var(--accent)); border-color:var(--fill, var(--accent))}
 .notif .t{font-size:13px; font-weight:600}
 .notif .m{white-space:normal; line-height:1.45}
 
@@ -3191,7 +3191,7 @@ body{background:var(--bg)}
   border:0; position:relative; padding:0; transition:background .16s ease}
 .tgl i{position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:999px;
   background:var(--bg); transition:left .16s ease}
-.tgl.on{background:var(--accent)}
+.tgl.on{background:var(--fill, var(--accent))}
 .tgl.on i{left:20px}
 button.notif-row .tgl,button.hw-tg .tgl{pointer-events:none}
 
@@ -3203,7 +3203,7 @@ button.notif-row .tgl,button.hw-tg .tgl{pointer-events:none}
 .seg{display:flex; gap:4px; padding:3px; background:var(--off); border-radius:10px}
 .seg .seg-btn{flex:1 1 0; height:36px; border-radius:8px; background:transparent;
   color:var(--sub); font-size:15px; font-weight:500; box-shadow:none}
-.seg .seg-btn.active{background:var(--accent); color:var(--btn-text); font-weight:600}
+.seg .seg-btn.active{background:var(--fill, var(--accent)); color:var(--fill-ink, var(--btn-text)); font-weight:600}
 .seg-sm{margin:0}
 
 /* ---------- 설정 카드 ---------- */
@@ -3250,7 +3250,7 @@ button.notif-row .tgl,button.hw-tg .tgl{pointer-events:none}
 .exp-shd .exp-seg{margin:0}
 .sheet-hd .ev-chk{color:var(--text)}
 .seg .seg-btn{color:color-mix(in srgb, var(--text) 62%, var(--off))}
-.seg .seg-btn.active{color:var(--btn-text)}
+.seg .seg-btn.active{color:var(--fill-ink, var(--btn-text))}
 
 /* v61: 색 고르기·보조 버튼 — 작은 동그라미와 글자 버튼으로 통일 */
 .sw{width:28px; height:28px; border-radius:999px !important; border:0; padding:0;
@@ -3936,3 +3936,43 @@ html[data-mode="dark"] #sheet .danger-acts .btn-primary{background:var(--ink); c
 /* 키보드가 올라와도 결과 끝까지 스크롤되도록 아래에 넉넉한 여백 */
 #s-photo .pbody.psrch{padding:0 0 calc(240px + env(safe-area-inset-bottom, 0px))}
 .psrch-empty{padding:44px 20px; text-align:center; font-size:14px; color:var(--sub); letter-spacing:-.01em}
+
+/* ==========================================================================
+   v72 — 포인트 색을 «고른 원색 그대로» (IMG_4872)
+   --------------------------------------------------------------------------
+   · 칠하는 자리(칩·버튼·토글·바·점)는 --fill = 고른 색 그대로 · 글씨는 --fill-ink
+     (밝으면 검정, 어두우면 흰색 — app.js fillInk)
+   · 흰 바탕에 «직접» 쓰는 글씨·아이콘·테두리만 --accent (읽히는 만큼만 보정한 톤)
+   · 아주 연한 색이 흰 바탕에서 묻히지 않도록 채운 버튼·칩에 얇은 테두리(--fill-edge)
+   · 「새 리스트」 카드(.ncard.new)는 테두리 0px 그대로 — 바탕색만으로 보입니다
+   ========================================================================== */
+
+/* ---------- 1. 채워진 자리는 원색 그대로 ---------- */
+.t-date,.t-anni{background:var(--fill, var(--accent))}
+.dots i.d-date{background:var(--fill, var(--accent))}
+.pcell .pdot{background:var(--fill, var(--accent))}
+.progress .bar i{background:var(--fill, var(--accent))}
+.mbar i{background:var(--fill, var(--accent))}
+.up-bar i{background:var(--fill, var(--accent))}
+.lk-body .mark i:last-child{background:var(--fill, var(--accent))}
+.pv40-n{background:var(--fill, var(--accent)); color:var(--fill-ink, var(--on-solid))}
+.exp-pill.up{background:var(--fill, var(--accent)); color:var(--fill-ink, var(--on-solid))}
+.todo.done .check{background:var(--fill, var(--accent)); border-color:var(--fill, var(--accent));
+  color:var(--fill-ink, var(--on-solid))}
+html[data-mode="dark"] .todo.done .check{color:var(--fill-ink, var(--on-solid))}
+
+/* ---------- 2. 아주 연한 색 채운 버튼·칩에 얇은 테두리 ---------- */
+.segs .seg-btn.active,
+.segs .lchip.active,
+.lchip.active,
+#s-diary .segs .seg-btn.active,
+#s-diary .lchip.active,
+#s-diary .segs .lchip.active,
+.seg .seg-btn.active,
+.btn-primary,.sheet .btn-primary,
+.todo-add-btn,.d41-new,.d41-save,.exp-act.out,.set-btn.on,
+#sheet .prof-tab.active,.psrch-chip,.tgl.on,
+#s-photo .psrch-chip{
+  box-shadow:var(--fill-edge, none)
+}
+.tp-chip.on{border-width:1px !important}
