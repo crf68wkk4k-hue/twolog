@@ -414,6 +414,37 @@ with sync_playwright() as p:
         }""")
         check("일정 시트 「추가하기」 — 그림자 none (연한 색 인라인 테두리 없음)" + sfx,
               ev is not None and ev["shadow"] == "none", ev)
+        wh = pg.evaluate("""() => {
+          const a = document.querySelector('#sheet .wopt.active');
+          const n = document.querySelector('#sheet .wopt:not(.active)');
+          const st = e => { const s = getComputedStyle(e); return {t: e.textContent.trim(), bw: s.borderTopWidth,
+            bc: s.borderTopColor, bg: s.backgroundColor, shadow: s.boxShadow}; };
+          return {on: a ? st(a) : null, off: n ? st(n) : null};
+        }""")
+        check("일정 시트 「함께/소영/준영」 선택 칩 — 포인트 색 테두리 없음" + sfx,
+              wh["on"] is not None and wh["on"]["shadow"] == "none"
+              and wh["on"]["bc"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent"), wh["on"])
+        check("일정 시트 선택 칩은 바탕색으로만 구분(투명 테두리)" + sfx,
+              wh["on"] is not None and wh["on"]["bg"] != (wh["off"] or {}).get("bg"),
+              (wh["on"] or {}).get("bg"))
+        pg.evaluate("() => document.querySelector('#sheet [data-close]').click()")
+        pg.wait_for_timeout(450)
+
+        # ---------- 속지 카드(카테고리 관리) — 고른 속지에 테두리 없음 ----------
+        pg.evaluate("() => window.__app.go('diary')")
+        pg.wait_for_timeout(600)
+        pg.evaluate("() => { const b = [...document.querySelectorAll('#s-diary [data-act]')].find(e => e.dataset.act === 'newList'); if (b) b.click(); }")
+        pg.wait_for_timeout(800)
+        kd = pg.evaluate("""() => {
+          const a = document.querySelector('#sheet .nk-card.active');
+          const n = document.querySelector('#sheet .nk-card:not(.active)');
+          const st = e => { const s = getComputedStyle(e); return {bw: s.borderTopWidth, bc: s.borderTopColor,
+            bg: s.backgroundColor, shadow: s.boxShadow}; };
+          return {on: a ? st(a) : null, off: n ? st(n) : null, n: document.querySelectorAll('#sheet .nk-card').length};
+        }""")
+        check("속지 카드 — 고른 칸에 포인트 색 테두리 없음" + sfx,
+              kd["on"] is None or (kd["on"]["shadow"] == "none"
+                                   and kd["on"]["bc"].replace(" ", "") in ("rgba(0,0,0,0)", "transparent")), kd["on"])
         pg.evaluate("() => document.querySelector('#sheet [data-close]').click()")
         pg.wait_for_timeout(450)
 

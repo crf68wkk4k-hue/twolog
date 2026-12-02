@@ -3270,7 +3270,8 @@ button.notif-row .tgl,button.hw-tg .tgl{pointer-events:none}
 .cp-hd .cp-val{font-size:13px; color:var(--sub)}
 .cp-note{font-size:13px; color:var(--sub); line-height:1.5}
 .wopt{border-radius:10px; border:1px solid var(--line); background:var(--surface)}
-.wopt.active{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+.wopt.active{border-color:transparent; background:var(--accent-soft)}
+html[data-mode="dark"] .wopt.active{border-color:transparent}
 .wopt .av{width:20px; height:20px}
 .cp-pick{border:1px solid var(--line); border-radius:10px; background:var(--surface)}
 .cp-pick span{font-size:13px; color:var(--sub)}
@@ -3639,10 +3640,11 @@ html[data-mode="dark"] .cmt-form .cmt-send,html[data-theme="dark"] .cmt-form .cm
 #sheet .nk-card .nk-n{font-size:14px; font-weight:600; color:var(--text); letter-spacing:-.02em; line-height:1.3}
 #sheet .nk-card .nk-d{font-size:12px; font-weight:400; color:var(--sub); letter-spacing:-.01em; line-height:1.45;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-#sheet .nk-card.active{border-color:var(--accent); box-shadow:none; background:var(--surface)}
+#sheet .nk-card.active{border-color:transparent; box-shadow:none;
+  background:color-mix(in srgb, var(--accent) 10%, var(--surface))}
 #sheet .nk-card .nk-ck{color:var(--accent); opacity:0; top:9px; right:9px}
 #sheet .nk-card.active .nk-ck{opacity:1}
-html[data-mode="dark"] #sheet .nk-card.active{border-color:var(--accent); box-shadow:none}
+html[data-mode="dark"] #sheet .nk-card.active{border-color:transparent; box-shadow:none}
 html[data-mode="dark"] #sheet .nk-card .nk-ck{color:var(--accent)}
 
 /* 저장하기 — 늘 보이게, --btn / --btn-text */
@@ -3877,10 +3879,10 @@ html[data-mode="dark"] #sheet .prof-in.prof-bday{color-scheme:dark}
 html[data-mode="dark"] #s-diary .ngrid .ncard.new{border:0 !important; box-shadow:none !important; outline:0 !important}
 #s-diary .ngrid .ncard.new:active{filter:brightness(.97); transform:none; box-shadow:none !important}
 
-/* ---------- 3. 일정 추가: 선택한 함께/소영/준영 칩 테두리를 캘린더 포인트 색으로 ---------- */
-.eform .wopt.active{border-color:var(--ev-acc, var(--accent)); color:var(--text);
+/* ---------- 3. 일정 추가: 선택한 함께/소영/준영 칩 — v73 부터 테두리 없이 바탕색으로만 ---------- */
+.eform .wopt.active{border-color:transparent; color:var(--text);
   background:color-mix(in srgb, var(--ev-acc, var(--accent)) 12%, var(--bg));
-  box-shadow:inset 0 0 0 1px var(--ev-acc, var(--accent))}
+  box-shadow:none}
 html[data-mode="dark"] .eform .wopt.active{color:var(--text)}
 
 /* ---------- 4. 사진첩: 진입 시 위·아래 같은 높이의 흰 여백 (IMG_4857) ---------- */
