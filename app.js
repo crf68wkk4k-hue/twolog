@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v70";
+  var APP_VERSION = "v71";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -745,8 +745,8 @@
   function accentPick() {
     var t = S.theme || {};
     var ok = function (v) { v = String(v || "").toUpperCase(); return /^#[0-9A-F]{6}$/.test(v) ? v : ""; };
-    /* 탭별 색이 먼저, 없으면 예전 포인트 색(homeTitleBg) → 예전 이름 색 순서로 */
-    return ok((t.tabAccents || {})[accentTabKey()]) || ok(t.homeTitleBg) || ok(t.name) || "";
+    /* v71: 포인트 색은 앱 전체에 하나 — 고른 색이 먼저, 없으면 예전 포인트 색 순서로 */
+    return ok(t.accent) || ok((t.tabAccents || {}).home) || ok(t.homeTitleBg) || ok(t.name) || "";
   }
   /* v68: 그 탭의 포인트 색을 «화면 요소»에 바로 칠할 때 쓰는 값 한 벌.
      · main : 앱에 실제로 칠해지는 톤 (라이트는 흰 바탕에서 또렷하게 진하게 · 다크는 밝게)
@@ -959,7 +959,8 @@
       cap: ltHex(t.cap),
       pages: pages,
       homeTitleBg: ltHex(t.homeTitleBg),
-      /* v66: 탭별 포인트 색도 이 폰에만 */
+      /* v71: 포인트 색은 앱 전체에 하나 — 이 폰에만 */
+      accent: ltHex(t.accent),
       tabAccents: ltTabAccents(t.tabAccents),
       font: fontOf(t.font).k,
       sched: { me: ltHex(sc.me), you: ltHex(sc.you), both: ltHex(sc.both) },
@@ -1021,8 +1022,14 @@
     });
     /* v58: 홈 위젯 선택·순서 — 이 폰에 저장된 값이 있으면 그것으로, 없으면 지금 값 그대로 */
     S.theme.homeWidgets = LT.homeWidgets ? hwNorm(LT.homeWidgets) : hwNorm(S.theme.homeWidgets);
-    /* v66: 탭별 포인트 색 — 이 폰에 저장된 값이 있으면 그것으로 */
+    /* v71: 포인트 색은 앱 전체에 하나 — 이 폰에 저장된 값이 있으면 그것으로.
+       v70 이전에 탭마다 골라 둔 색이 있으면 「오늘」 색을 하나로 이어받아요. */
+    S.theme.accent = ltHex(LT.accent) || "";
     S.theme.tabAccents = LT.tabAccents ? ltTabAccents(LT.tabAccents) : ltTabAccents(S.theme.tabAccents);
+    if (!S.theme.accent) {
+      S.theme.accent = S.theme.tabAccents.home || S.theme.tabAccents.cal ||
+        S.theme.tabAccents.diary || S.theme.tabAccents.photo || "";
+    }
     /* v62: 프로필 컬러 고르기를 없앴어요 — 이 폰에 저장된 컬러 값은 지우지 않고,
        일정 색을 달리 고른 적이 없는 사람이면 그 색을 일정 색 초기값으로 옮겨 둡니다. */
     if (!LT.profColor) {
@@ -8086,40 +8093,39 @@
   function themeSummary() {
     var t = S.theme || {};
     var parts = [modeText(t.mode), fontOf(t.font).n];
-    /* v66: 페이지 캡션 색은 없어졌고, 포인트 색은 탭마다 하나 */
+    /* v71: 포인트 색은 앱 전체에 하나 */
     var ta = t.tabAccents || {};
-    if (TM_KEYS.some(function (k) { return !!ta[k]; })) parts.push("포인트 색");
+    if (t.accent || TM_KEYS.some(function (k) { return !!ta[k]; })) parts.push("포인트 색");
     return parts.join(" · ");
   }
 
   /* ==========================================================================
-     v67: 테마 관리 시트 — 미리 보기 → 화면 모드 → 일정 색 → 폰트 → 포인트 색
-     · 미리 보기: 고른 색이 앱 화면에서 어떻게 칠해지는지 작은 화면 하나로 바로 보여 줍니다.
-     · 일정 색: 소영·준영·공동 칩 하나를 고르면 그 사람 일정 색만 바뀝니다 — 팔레트는 10색 하나(5×2줄).
-     · 포인트 색: 오늘·캘린더·노트·사진첩 탭마다 하나(12색 · 6×2줄). 그 화면의 --accent 가 됩니다.
-     · 직접 고르기는 두 팔레트 끝의 무지개 동그라미(숨은 input type=color) 하나로 통일했습니다.
+     v71: 테마 관리 시트 — 미리 보기 → 화면 모드 → 포인트 색 → 폰트
+     · 미리 보기: 고른 포인트 색이 앱 화면에서 어떻게 칠해지는지 작은 화면 하나로 바로 보여 줍니다.
+     · 포인트 색: 앱 전체에 «하나» — 12색(6×2줄) + 맨 끝 무지개 동그라미(직접 고르기).
+       색 하나를 고르면 오늘·캘린더·노트·사진첩이 모두 그 색으로 함께 바뀝니다.
+     · v71: «일정 색» 섹션과 탭마다 고르던 칩은 없앴습니다 (일정 색은 프로필 시트에서).
      ========================================================================== */
-  var tmSchedWho = "me";           /* 지금 색을 고치는 사람 (me · you · both) */
-  var tmAccentTab = "home";        /* 지금 색을 고치는 탭 */
-  var TM_ACC_TABS = [{ k: "home", n: "오늘" }, { k: "cal", n: "캘린더" },
+  var TM_TABS = [{ k: "home", n: "오늘" }, { k: "cal", n: "캘린더" },
     { k: "diary", n: "노트" }, { k: "photo", n: "사진첩" }];
   var TM_ACC_DEFAULT = "#F2CFC9";
   var TM_LT = 0.55;                /* 이보다 밝은 색에는 흰 바탕에서도 보이도록 0.5px 테두리 */
-  var TM_SCHED_COLS = 5;           /* 일정 색 팔레트 — 10색을 5개씩 2줄로 */
   var TM_ACC_COLS = 6;             /* 포인트 색 팔레트 — 12색을 6개씩 2줄로 */
 
-  function tmTabName(k) {
-    for (var i = 0; i < TM_ACC_TABS.length; i++) if (TM_ACC_TABS[i].k === k) return TM_ACC_TABS[i].n;
-    return "오늘";
-  }
-  function tabAccentOf(tab) {
-    var ta = (S && S.theme && S.theme.tabAccents) || {};
-    var v = String(ta[tab || "home"] || "").toUpperCase();
+  /* 포인트 색 — 앱 전체에 하나. 탭 인자(옛 호출)는 무시하고 늘 같은 색을 돌려줍니다. */
+  function tabAccentOf() {
+    var t = S.theme || {};
+    var a = String(t.accent || "").toUpperCase();
+    if (/^#[0-9A-F]{6}$/.test(a)) return a;
+    /* v70 이전에 탭마다 골라 둔 색이 있으면 「오늘」 색을 대표로 */
+    var ta = t.tabAccents || {};
+    var v = String(ta.home || ta.cal || ta.diary || ta.photo || "").toUpperCase();
     return /^#[0-9A-F]{6}$/.test(v) ? v : "";
   }
+  /* 팔레트 아래 왼쪽 글씨 — #HEX (고른 적이 없으면 「기본값」) */
   function tmAccLabel() {
-    var c = tabAccentOf(tmAccentTab);
-    return tmTabName(tmAccentTab) + " · " + (c || "기본");
+    var c = tabAccentOf();
+    return c || "기본값";
   }
   /* 글씨색 — 바탕이 밝으면 검정, 어두우면 흰색 (대비가 더 큰 쪽) */
   function tmInk(hex) {
@@ -8129,61 +8135,30 @@
   }
   /* 아주 연한 색 — 흰 바탕에서 묻히지 않게 0.5px 테두리를 두릅니다 */
   function tmIsLight(hex) { var L = lumOf(hex); return L !== null && L > TM_LT; }
-  /* 그 탭의 포인트 색이 앱에 실제로 칠해지는 톤 (라이트는 진하게 · 다크는 밝게) */
-  function tmAccentPaint(tab) {
-    var c = tabAccentOf(tab);
+  /* 그 포인트 색이 앱에 실제로 칠해지는 톤 (라이트는 진하게 · 다크는 밝게) */
+  function tmAccentPaint() {
+    var c = tabAccentOf();
     if (!c) return "";
     return modeIsDark() ? brightenForDark(c) : deepenForLight(c);
   }
-  /* 포인트 색 — 탭 하나의 색. tab 이 없으면 네 탭 모두 기본값으로 */
-  function setTabAccent(tab, hex) {
-    S.theme = S.theme || {};
-    if (!tab) {
-      S.theme.tabAccents = {};
-      S.theme.homeTitleBg = null;          /* 예전 포인트 색도 함께 지워 «기본값» 으로 */
-    } else {
-      var v = String(hex || "").toUpperCase();
-      if (!/^#[0-9A-F]{6}$/.test(v)) return;
-      S.theme.tabAccents = S.theme.tabAccents || {};
-      S.theme.tabAccents[tab] = v;
-    }
-    save(); applyTheme();
-  }
-  /* 일정 색 — 고른 사람(공동 포함)의 일정 색만 바꿉니다. me·you 는 프로필 색도 함께 */
-  function setSchedColor(who, hex) {
+  /* v71: 포인트 색 하나를 앱 전체에 — 풀 네 탭의 색을 함께 이 색으로 맞춥니다 */
+  function setAccent(hex) {
     var v = String(hex || "").toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(v)) return;
-    S.couple.sched = S.couple.sched || {};
-    S.couple.sched[who] = v;
-    if (who === "me" || who === "you") {
-      S.couple.colors = S.couple.colors || {};
-      S.couple.colors[who] = v;
-    }
-    save(); applyTheme(); renderAll();
+    S.theme = S.theme || {};
+    S.theme.accent = v;
+    S.theme.tabAccents = { home: v, cal: v, diary: v, photo: v };
+    save(); applyTheme();
   }
-
-  function tmSchedChipHtml(who) {
-    var on = tmSchedWho === who, c = sched(who);
-    return '<button type="button" class="tm-chip' + (on ? " sel" : "") + '" data-act="tmSchedWho" data-who="' + who +
-      '" aria-pressed="' + (on ? "true" : "false") + '"><i class="tm-dot' + (tmIsLight(c) ? " lt" : "") +
-      '" style="background:' + c + '"></i>' + esc(schedName(who)) + "</button>";
+  /* 기본값으로 — 고른 색을 지우고 앱 기본색(라이트 검정 · 다크 흰색)으로 */
+  function resetAccent() {
+    S.theme = S.theme || {};
+    S.theme.accent = null;
+    S.theme.tabAccents = {};
+    S.theme.homeTitleBg = null;          /* 예전 포인트 색도 함께 지워 «기본값» 으로 */
+    save(); applyTheme();
   }
-  function tmAccChipHtml(t) {
-    var on = tmAccentTab === t.k, c = tabAccentOf(t.k), cls = "", sty = "";
-    if (on) {
-      if (c) {
-        /* 그 탭에 설정한 색으로 채우고, 바탕 밝기에 따라 글씨 검정 · 흰색 */
-        cls = " fill" + (tmIsLight(c) ? " lt" : "");
-        sty = ' style="background:' + c + ";border-color:" + c + ";color:" + tmInk(c) + '"';
-      } else {
-        cls = " fill";
-        sty = ' style="background:var(--ink);border-color:var(--ink);color:var(--bg)"';
-      }
-    }
-    return '<button type="button" class="tm-chip tm-acc-chip' + (on ? " sel" : "") + cls +
-      '" data-act="tmAccentTab" data-tab="' + t.k + '" aria-pressed="' + (on ? "true" : "false") + '"' + sty + ">" + t.n + "</button>";
-  }
-  /* 팔레트 — 정해진 줄(10색 5×2 · 12색 6×2)로 가지런히, 맨 끝 한 줄 가운데에 무지개 동그라미(직접 고르기) */
+  /* 팔레트 — 12색 6×2줄로 가지런히, 맨 끝 한 줄 가운데에 무지개 동그라미(직접 고르기) */
   function tmPalHtml(cls, list, cur, act, inpCls, cols) {
     var h = '<div class="tm-pal ' + cls + '" style="--tm-cols:' + cols + '">';
     list.forEach(function (c) {
@@ -8194,29 +8169,32 @@
       (cur || TM_ACC_DEFAULT) + '" aria-label="직접 고르기(컬러 피커)"></label>';
     return h + "</div>";
   }
-  /* 미리 보기 — 지금 고른 일정 색·포인트 색이 앱에서 어떻게 보이는지 작은 화면 하나로 */
+  /* 미리 보기 — 지금 고른 포인트 색이 앱에서 어떻게 보이는지 작은 화면 하나로.
+     일정 색이 없어졌으므로(v71) 포인트 색이 실제로 칠해지는 요소만 모았습니다:
+     선택 칩 · 새 리스트 카드 · 주요 실행 버튼 · 하단 탭 아이콘. */
   function tmPreviewHtml() {
-    var accRaw = tabAccentOf(tmAccentTab);
-    var acc = tmAccentPaint(tmAccentTab) || "var(--accent)";
+    var accRaw = tabAccentOf();
+    var acc = tmAccentPaint() || "var(--accent)";
     var accInk = accRaw ? (modeIsDark() ? "#111111" : "#FFFFFF") : "var(--accent-ink)";
+    var selTab = "diary";          /* 미리 보기에서 선택된 탭 — 칩(메모·버킷리스트)과 같은 노트 */
     var h = '<div class="tm-prev">' +
-      '<div class="tm-prev-hd"><span>미리 보기</span><span class="tm-prev-tag">' + esc(tmTabName(tmAccentTab)) + "</span></div>" +
+      '<div class="tm-prev-hd"><span>미리 보기</span></div>' +
       '<div class="tm-prev-body">';
-    /* 일정 색 — 세 사람의 일정 바가 지금 색 그대로 */
-    [{ w: "me", n: "우리의 기록" }, { w: "you", n: "저녁 약속" }, { w: "both", n: "기념일" }].forEach(function (e) {
-      var c = sched(e.w);
-      h += '<div class="tp-ev tm-ev" data-who="' + e.w + '" style="background:' + c + ";color:" + tmInk(c) + '">' + esc(e.n) + "</div>";
-    });
-    /* 포인트 색 — 선택된 칩 · 새 리스트 · 하단 탭 */
+    /* 카테고리 칩 — 선택된 「메모」는 포인트 색 채움, 「버킷리스트」는 그대로 */
     h += '<div class="tp-chips"><span class="tp-chip on" style="background:' + acc + ";color:" + accInk + '">메모</span>' +
       '<span class="tp-chip">버킷리스트</span></div>';
-    h += '<div class="tp-card" style="background:color-mix(in srgb, ' + acc + ' 12%, var(--bg));color:' + acc + '">' +
-      '<span class="tp-plus">' + IC.plus + "</span>새 리스트</div>";
+    /* 새 리스트 카드 — 테두리 0px · 포인트 색 14% 바탕 + 진한 포인트 글씨/아이콘 */
+    h += '<div class="tp-card" style="background:color-mix(in srgb, ' + acc +
+      " 14%, var(--bg));color:" + acc + '">' +
+      '<span class="tp-plus">' + IC.plus + "</span><span>새 리스트</span></div>";
+    /* 주요 실행 버튼 — 추가하기 */
+    h += '<div class="tp-btn" style="background:' + acc + ";color:" + accInk + '">' + IC.plus + "<span>추가하기</span></div>";
+    /* 하단 미니 탭바 — 선택된 탭 아이콘·글씨만 포인트 색 */
     h += '<div class="tp-tabs">';
-    TM_ACC_TABS.forEach(function (t) {
-      var on = t.k === tmAccentTab, pc = tmAccentPaint(t.k);
-      h += '<span class="tp-tab' + (on ? " on" : "") + '" style="color:' +
-        (on ? (pc || "var(--accent)") : "var(--sub)") + '">' + IC[t.k] + "<b>" + t.n + "</b></span>";
+    TM_TABS.forEach(function (t) {
+      var on = t.k === selTab;
+      h += '<span class="tp-tab' + (on ? " on" : "") + '"' + (on ? ' style="color:' + acc + '"' : "") + ">" +
+        IC[t.k] + "<b>" + t.n + "</b></span>";
     });
     h += "</div></div></div>";
     return h;
@@ -8230,21 +8208,15 @@
     /* 2. 화면 모드 — 라이트 / 다크 */
     h += '<div class="cp"><div class="cp-hd"><span>화면 모드</span><span class="cp-val">' + modeText() + '</span></div>' +
       modeSegHtml() + "</div>";
-    /* 3. 일정 색 — 소영·준영·공동 칩 하나 + 팔레트 10색(5×2) + 무지개 */
-    h += '<div class="cp"><div class="cp-hd"><span>일정 색</span></div>' +
-      '<div class="tm-chips" role="group" aria-label="색을 바꿀 사람">' +
-      ["me", "you", "both"].map(tmSchedChipHtml).join("") + "</div>" +
-      tmPalHtml("tm-sched-pal", OWNER_COLORS, String(sched(tmSchedWho) || "").toUpperCase(), "tmSchedColor", "js-tm-sched", TM_SCHED_COLS) + "</div>";
+    /* 3. 포인트 색 — 화면 모드 바로 아래 · 앱 전체에 하나 (12색 6×2 + 무지개) */
+    h += '<div class="cp"><div class="cp-hd"><span>포인트 색</span></div>' +
+      tmPalHtml("tm-acc-pal", MUTED.map(function (p) { return p.c; }), tabAccentOf(), "tmAccentColor", "js-tm-acc", TM_ACC_COLS) +
+      '<div class="tm-acc-foot"><span class="tm-cur">' + esc(tmAccLabel()) + "</span>" +
+      '<button type="button" class="tm-reset" data-act="tmAccentReset">기본값으로</button></div>' +
+      '<p class="cp-note" style="margin-top:12px">색 하나로 선택 칩·버튼·하단 탭까지 모두 이 색이 돼요.</p></div>';
     /* 4. 폰트 */
     h += '<div class="cp"><div class="cp-hd"><span>폰트</span><span class="cp-val">' + esc(fontOf(t.font).n) + '</span></div>' +
       '<div class="font-list">' + fontRows() + "</div></div>";
-    /* 5. 포인트 색 — 맨 아래 · 탭마다 하나 */
-    h += '<div class="cp"><div class="cp-hd"><span>포인트 색</span></div>' +
-      '<div class="tm-chips" role="group" aria-label="포인트 색 탭">' + TM_ACC_TABS.map(tmAccChipHtml).join("") + "</div>" +
-      tmPalHtml("tm-acc-pal", MUTED.map(function (p) { return p.c; }), tabAccentOf(tmAccentTab), "tmAccentColor", "js-tm-acc", TM_ACC_COLS) +
-      '<div class="tm-acc-foot"><span class="tm-cur">' + esc(tmAccLabel()) + "</span>" +
-      '<button type="button" class="tm-reset" data-act="tmAccentReset">전체 기본값으로</button></div>' +
-      '<p class="cp-note" style="margin-top:12px">탭마다 한 가지 색 — 그 화면의 선택 칩·주요 버튼·하단 탭에 칠해져요.</p></div>';
     /* v35: 이 설정들은 이 폰에만 저장된다는 한 줄 안내 */
     h += '<p class="cp-note" style="margin:14px 0 0;text-align:center">화면 모드·색·폰트는 내 폰에만 저장돼요</p>';
     h += '<div style="height:16px"></div><button class="btn-primary" data-close="1">완료</button>';
@@ -8269,29 +8241,7 @@
   /* 컬러 피커를 쓰는 동안에는 시트를 다시 그리지 않고 표시만 맞춰요 */
   function tmSyncColors() {
     if (!sheet || !sheet.classList || !sheet.classList.contains("sheet-theme")) return;
-    sheet.querySelectorAll('[data-act="tmSchedWho"]').forEach(function (b) {
-      var w = b.getAttribute("data-who") || "me", c = sched(w);
-      var d = b.querySelector(".tm-dot");
-      if (d) { d.style.background = c; d.classList.toggle("lt", tmIsLight(c)); }
-      b.classList.toggle("sel", w === tmSchedWho);
-    });
-    var sCur = String(sched(tmSchedWho) || "").toUpperCase();
-    sheet.querySelectorAll(".tm-sched-pal .tm-sw").forEach(function (b) {
-      var c = String(b.getAttribute("data-color") || "").toUpperCase();
-      b.classList.toggle("sel", c === sCur);
-      b.classList.toggle("tm-lt", tmIsLight(c));
-    });
-    var sInp = sheet.querySelector(".js-tm-sched");
-    if (sInp && sCur && String(sInp.value).toUpperCase() !== sCur) sInp.value = sCur;
-    sheet.querySelectorAll('[data-act="tmAccentTab"]').forEach(function (b) {
-      var k = b.getAttribute("data-tab") || "home", c = tabAccentOf(k), on = k === tmAccentTab;
-      b.classList.toggle("sel", on);
-      b.classList.toggle("fill", !!on);
-      b.classList.toggle("lt", !!(on && c && tmIsLight(c)));
-      b.setAttribute("style", !on ? "" : (c ? "background:" + c + ";border-color:" + c + ";color:" + tmInk(c)
-        : "background:var(--ink);border-color:var(--ink);color:var(--bg)"));
-    });
-    var aCur = tabAccentOf(tmAccentTab);
+    var aCur = tabAccentOf();
     sheet.querySelectorAll(".tm-acc-pal .tm-sw").forEach(function (b) {
       var c = String(b.getAttribute("data-color") || "").toUpperCase();
       b.classList.toggle("sel", !!aCur && c === aCur);
@@ -9721,12 +9671,9 @@
 
     if (act === "openThemeManager") { openSheet(themeManagerHtml(), null, { cls: "sheet-theme" }); return; }
 
-    /* v66: 테마 관리 시트 — 일정 색 대상·포인트 색 탭 고르기 */
-    if (act === "tmSchedWho") { tmSchedWho = el.getAttribute("data-who") || "me"; tmPaint(); return; }
-    if (act === "tmSchedColor") { setSchedColor(tmSchedWho, el.getAttribute("data-color") || ""); tmPaint(); return; }
-    if (act === "tmAccentTab") { tmAccentTab = el.getAttribute("data-tab") || "home"; tmPaint(); return; }
-    if (act === "tmAccentColor") { setTabAccent(tmAccentTab, el.getAttribute("data-color") || ""); tmPaint(); return; }
-    if (act === "tmAccentReset") { setTabAccent(null, ""); tmPaint(); toast("포인트 색을 기본값으로 돌렸어요"); return; }
+    /* v71: 테마 관리 시트 — 포인트 색 하나를 고르면 앱 전체가 그 색으로 */
+    if (act === "tmAccentColor") { setAccent(el.getAttribute("data-color") || ""); tmPaint(); return; }
+    if (act === "tmAccentReset") { resetAccent(); tmPaint(); toast("포인트 색을 기본값으로 돌렸어요"); return; }
 
     if (act === "openNotifSheet") { openSheet(notifSheetHtml(), null); return; }
 
@@ -10994,9 +10941,8 @@
       return;
     }
     if (t && t.classList && t.classList.contains("js-color")) setThemeColor(t.getAttribute("data-target"), t.value);
-    /* v66: 테마 관리 — 팔레트 끝 무지개 동그라미(직접 고르기) */
-    if (t && t.classList && t.classList.contains("js-tm-sched")) { setSchedColor(tmSchedWho, t.value); tmSyncColors(); return; }
-    if (t && t.classList && t.classList.contains("js-tm-acc")) { setTabAccent(tmAccentTab, t.value); tmSyncColors(); return; }
+    /* v71: 테마 관리 — 팔레트 끝 무지개 동그라미(직접 고르기)도 앱 전체 포인트 색 하나 */
+    if (t && t.classList && t.classList.contains("js-tm-acc")) { setAccent(t.value); tmSyncColors(); return; }
     if (t && t.classList && t.classList.contains("js-cap")) setCapColor(t.getAttribute("data-id"), t.value);
     if (t && t.classList && t.classList.contains("js-page")) setPageCap(t.getAttribute("data-page"), t.value);
     if (t && t.classList && t.classList.contains("js-capall")) setCapAll(t.value);

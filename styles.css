@@ -588,21 +588,22 @@ html[data-mode="dark"] .pview .pv-nav{background:rgba(40,40,44,.86); color:var(-
 .tm-prev-hd{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0 2px 9px}
 .tm-prev-hd span:first-child{font-size:12px; font-weight:600; color:var(--sub); letter-spacing:.02em}
 .tm-prev-tag{font-size:11px; font-weight:500; color:var(--sub)}
-.tm-prev-body{padding:10px 10px 9px; border-radius:11px; background:var(--bg)}
-.tp-ev{display:flex; align-items:center; height:17px; padding:0 7px; border-radius:5px;
-  font-size:9.5px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; overflow:hidden}
-.tp-ev + .tp-ev{margin-top:4px}
-.tp-chips{display:flex; gap:5px; margin-top:9px}
+.tm-prev-body{padding:11px 10px 9px; border-radius:11px; background:var(--bg)}
+.tp-chips{display:flex; gap:5px}
 .tp-chip{display:inline-flex; align-items:center; height:20px; padding:0 8px; border-radius:6px;
   border:1px solid var(--line); background:var(--bg); font-size:9.5px; font-weight:600; color:var(--sub)}
 .tp-chip.on{border-color:transparent}
 .tp-card{display:flex; align-items:center; gap:6px; height:28px; margin-top:7px; padding:0 8px;
-  border-radius:8px; font-size:10.5px; font-weight:600; letter-spacing:-.01em}
+  border:0; border-radius:8px; font-size:10.5px; font-weight:600; letter-spacing:-.01em}
 .tp-card svg{width:11px; height:11px}
+.tp-btn{display:flex; align-items:center; justify-content:center; gap:5px; height:30px; margin-top:7px;
+  border-radius:8px; font-size:10.5px; font-weight:700; letter-spacing:-.01em}
+.tp-btn svg{width:11px; height:11px}
 .tp-tabs{display:flex; align-items:flex-start; margin-top:10px; padding-top:8px; border-top:.5px solid var(--line)}
 .tp-tab{flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--sub)}
 .tp-tab svg{width:13px; height:13px}
 .tp-tab b{font-size:8px; font-weight:600; letter-spacing:-.02em}
+.tp-tab.on b{font-weight:700}
 
 /* 사람·탭 칩 — 34px 한 줄, 칩 안에 그 색 점 */
 .tm-chips{display:flex; gap:8px; margin-top:2px}
