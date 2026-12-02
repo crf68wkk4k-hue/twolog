@@ -219,9 +219,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v60", 'const VERSION = "twolog-v60"' in sw,
+    check("sw.js 캐시 버전 twolog-v60", 'const VERSION = "twolog-v61"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v59", 'var APP_VERSION = "v60"' in app_js,
+    check("app.js 버전 상수 v59", 'var APP_VERSION = "v61"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v57 문자열이 남아 있지 않음",
           "twolog-v57" not in sw and 'APP_VERSION = "v57"' not in app_js)
@@ -408,7 +408,7 @@ with sync_playwright() as p:
     }""")
     tab(page, 4, 800)
     me = page.evaluate(MY_STATE)
-    check("My 탭 맨 위에 「버전 v60」", me["ver"].strip() == "버전 v60", me["ver"])
+    check("My 탭 맨 위에 「버전 v60」", me["ver"].strip() == "버전 v61", me["ver"])
     check("하단 탭 이름이 「설정」 (My → 설정) · 화면 제목도 「설정」",
           me["tabs"] == ["홈", "캘린더", "노트", "사진첩", "설정"] and me["h1"] == "설정",
           (me["tabs"], me["h1"]))

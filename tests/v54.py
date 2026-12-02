@@ -126,6 +126,11 @@ def watch(page, bucket):
 
 
 def tab(page, idx, wait=560):
+    if idx == 4:
+        # v61: 설정은 하단 탭이 아니라 홈 오른쪽 위 프로필
+        page.evaluate("() => window.__app.go('set')")
+        page.wait_for_timeout(wait)
+        return
     page.locator("#tabbar .tab").nth(idx).click()
     page.wait_for_timeout(wait)
 
@@ -266,9 +271,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v60"' in sw,
+    check("sw.js 캐시 버전 twolog-v58", 'const VERSION = "twolog-v61"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v58", 'var APP_VERSION = "v60"' in app_js,
+    check("app.js 버전 상수 v58", 'var APP_VERSION = "v61"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v53 문자열이 남아 있지 않음",
           "twolog-v53" not in sw and 'APP_VERSION = "v53"' not in app_js)
@@ -286,7 +291,7 @@ with sync_playwright() as p:
     TODAY, MOVIE = D["today"], D["movie"]
     tab(page, 4, 620)
     ver = page.evaluate("(document.querySelector('#s-set .app-ver') || {}).textContent || ''")
-    check("My 탭 맨 위에 「버전 v60」", ver.strip() == "버전 v60", ver)
+    check("My 탭 맨 위에 「버전 v60」", ver.strip() == "버전 v61", ver)
 
     # ==================================================================
     # 2. 헤더 — 돋보기 왼쪽에 달력 아이콘

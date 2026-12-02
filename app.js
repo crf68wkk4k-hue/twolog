@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v60";
+  var APP_VERSION = "v61";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -85,7 +85,12 @@
     bell: svg('<path d="M6.5 16.7V11a5.5 5.5 0 0 1 11 0v5.7"/><path d="M4.7 16.7h14.6"/><path d="M10.2 19.5a2 2 0 0 0 3.6 0"/>', 20),
     logout: svg('<path d="M14.3 4.7H5.6v14.6h8.7"/><path d="M12.4 12h7.2"/><path d="M16.6 8.9l3.1 3.1-3.1 3.1"/>', 20),
     unlink: svg('<path d="M12 19.8s-7.1-4.4-7.1-9.2A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.1 3.1c0 1.2-.3 2.3-.9 3.4"/><path d="M4.6 4.7l14.8 14.8"/>', 20),
-    info: svg('<circle cx="12" cy="12" r="8.4"/><path d="M12 11.2v5.3"/><circle cx="12" cy="8.1" r=".95" fill="currentColor" stroke="none"/>', 20)
+    info: svg('<circle cx="12" cy="12" r="8.4"/><path d="M12 11.2v5.3"/><circle cx="12" cy="8.1" r=".95" fill="currentColor" stroke="none"/>', 20),
+    /* v61: 설정 「화면 모드」 — 해와 달 */
+    display: svg('<circle cx="12" cy="12" r="4.2"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/>', 20),
+    sun: svg('<circle cx="12" cy="12" r="4.4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/>', 18),
+    moon: svg('<path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.4 8.4 0 1 0 20 14.6z"/>', 18),
+    monitor: svg('<rect x="3.2" y="4.6" width="17.6" height="12" rx="1.6"/><path d="M8.6 20h6.8M12 16.8V20"/>', 18)
   };
   var STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.86 5.94 6.54.9-4.77 4.55 1.18 6.5L12 17.6l-5.81 3.09 1.18-6.5L2.6 9.64l6.54-.9z"/></svg>';
 
@@ -642,14 +647,31 @@
     var n = parseInt(h, 16);
     return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
   }
+  /* v61: 화면 모드 — 라이트 / 다크 / 시스템(OS 설정을 따라감) */
+  function osDark() {
+    try { return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+    catch (e) { return false; }
+  }
+  function modeOf() {
+    var m = (S && S.theme || {}).mode;
+    return m === "dark" || m === "system" ? m : "light";
+  }
+  function modeIsDark() {
+    var m = modeOf();
+    return m === "dark" || (m === "system" && osDark());
+  }
+  function modeText(m) {
+    m = m || modeOf();
+    return m === "system" ? "시스템" : m === "dark" ? "다크" : "라이트";
+  }
   function modeIcon() {
-    var dark = (S.theme || {}).mode === "dark";
+    var dark = modeIsDark();
     return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' +
       '<rect x="3.6" y="3.6" width="16.8" height="16.8"/><path d="M12 3.6v16.8"/>' +
       '<rect x="3.6" y="3.6" width="8.4" height="16.8" fill="currentColor" stroke="none" style="opacity:' + (dark ? 0 : 1) + '"/>' +
       '<rect x="12" y="3.6" width="8.4" height="16.8" fill="currentColor" stroke="none" style="opacity:' + (dark ? 1 : 0) + '"/></svg>';
   }
-  function modeLabel() { return (S.theme || {}).mode === "dark" ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기"; }
+  function modeLabel() { return modeIsDark() ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기"; }
 
   /* 홈 D-day 위에 그대로 보이는 기념일 문구 (자유 입력) */
   function defaultPhrase() {
@@ -704,57 +726,55 @@
     return c ? ' style="--cap:' + c + '"' : "";
   }
 
+  /* v61: 꾸미기에서 고른 색을 --accent 로만 씁니다. 다크에서는 더 밝게 보정해
+     어두운 바탕에서도 또렷하게 보이도록 해요. (고른 색이 없으면 글자색) */
+  function accentPick() {
+    var t = S.theme || {};
+    var ok = function (v) { v = String(v || "").toUpperCase(); return /^#[0-9A-F]{6}$/.test(v) ? v : ""; };
+    return ok(t.homeTitleBg) || ok(t.name) || "";
+  }
+  function brightenForDark(hex) {
+    var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    var lum = function (x, y, z) { return (0.2126 * x + 0.7152 * y + 0.0722 * z) / 255; };
+    var i = 0;
+    while (lum(r, g, b) < .55 && i < 8) {
+      r = Math.round(r + (255 - r) * .18);
+      g = Math.round(g + (255 - g) * .18);
+      b = Math.round(b + (255 - b) * .18);
+      i += 1;
+    }
+    var h2 = function (n) { return ("0" + n.toString(16)).slice(-2); };
+    return ("#" + h2(r) + h2(g) + h2(b)).toUpperCase();
+  }
   function applyTheme() {
     var root = document.documentElement, t = S.theme || {};
-    var dark = (t.mode === "dark");
-    root.setAttribute("data-mode", dark ? "dark" : "light");
+    var dark = modeIsDark();
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    root.setAttribute("data-mode", dark ? "dark" : "light");   /* 예전 이름도 함께 */
+    /* 두 사람의 프로필 색은 사용자가 고른 값 그대로 (사진이 없을 때의 동그라미) */
     var cc = S.couple.colors || {};
-    root.style.setProperty("--me", cc.me || "#D96B52");
-    root.style.setProperty("--you", cc.you || "#5F6F65");
+    root.style.setProperty("--me", cc.me || "#9E636B");
+    root.style.setProperty("--you", cc.you || "#3D5C82");
     root.style.setProperty("--font", fontOf((S.theme || {}).font).s);
+    /* 포인트 색 하나만 — 활성 탭 · 토글 ON · 포커스가 모두 이 색 */
+    var ac = accentPick();
+    if (ac) root.style.setProperty("--accent", dark ? brightenForDark(ac) : ac);
+    else root.style.removeProperty("--accent");
+    /* 예전 테마 이름(--nm · --log)은 포인트 색으로 합쳤어요 */
+    ["--nm", "--nm-soft", "--nm-line", "--nm-dot", "--log", "--log-soft", "--log-line", "--log-sw",
+     "--btn-bg", "--btn-ink", "--point", "--point-ink"].forEach(function (k) { root.style.removeProperty(k); });
     var mt = document.querySelector('meta[name="theme-color"]');
-    if (mt) mt.setAttribute("content", dark ? "#111111" : "#FFFFFF");
-    if (t.name) {
-      root.style.setProperty("--nm", t.name);
-      root.style.setProperty("--nm-soft", rgba(t.name, .10));
-      root.style.setProperty("--nm-line", rgba(t.name, .26));
-      root.style.setProperty("--nm-dot", t.name);
-    } else {
-      ["--nm", "--nm-soft", "--nm-line", "--nm-dot"].forEach(function (k) { root.style.removeProperty(k); });
+    if (mt) {
+      var bg = "";
+      try { bg = (getComputedStyle(root).getPropertyValue("--bg") || "").trim(); } catch (e) {}
+      mt.setAttribute("content", bg || (dark ? "#1C1C1E" : "#FFFFFF"));
     }
-    if (t.log) {
-      root.style.setProperty("--log", t.log);
-      root.style.setProperty("--log-soft", rgba(t.log, .07));
-      root.style.setProperty("--log-line", rgba(t.log, .24));
-      root.style.setProperty("--log-sw", t.log);
-    } else {
-      ["--log", "--log-soft", "--log-line", "--log-sw"].forEach(function (k) { root.style.removeProperty(k); });
-    }
-    /* v16: 홈 제목 색을 골랐다면 저장·완료 같은 기본 버튼도 같은 색으로
-       v19: 글씨는 늘 검정으로 또렷하게(btnInk) */
-    var htb = String(t.homeTitleBg || "").toUpperCase();
-    if (/^#[0-9A-F]{6}$/.test(htb)) {
-      root.style.setProperty("--btn-bg", htb);
-      root.style.setProperty("--btn-ink", btnInk(htb));
-    } else {
-      ["--btn-bg", "--btn-ink"].forEach(function (k) { root.style.removeProperty(k); });
-    }
-    /* v42: 테마 포인트 색 — 홈에서 고른 색(없으면 테마 이름 색)을 노트 탭·다이어리 저장 같은
-       강조 자리에 함께 써서 앱 전체가 한 테마로 이어지게 해요 */
-    var pt = /^#[0-9A-F]{6}$/.test(htb) ? htb : (function () {
-      var nmc = String(t.name || "").toUpperCase();
-      return /^#[0-9A-F]{6}$/.test(nmc) ? nmc : "";
-    })();
-    if (pt) {
-      root.style.setProperty("--point", pt);
-      root.style.setProperty("--point-ink", btnInk(pt));
-    } else {
-      ["--point", "--point-ink"].forEach(function (k) { root.style.removeProperty(k); });
-    }
+    var dt = document.documentElement.getAttribute("data-theme");
+    if (mt) mt.setAttribute("content", dt === "dark" ? "#1C1C1E" : "#FFFFFF");
   }
   function setMode(m) {
     S.theme = S.theme || { name: null, log: null };
-    S.theme.mode = m === "dark" ? "dark" : "light";
+    S.theme.mode = (m === "dark" || m === "system") ? m : "light";
     save(); applyTheme();
     var btn = document.querySelector('[data-act="toggleMode"]');
     if (btn) { btn.innerHTML = modeIcon(); btn.setAttribute("aria-label", modeLabel()); btn.setAttribute("title", modeLabel()); }
@@ -765,6 +785,36 @@
     if (cell === "photo") renderPhoto();
     if (cell === "set") renderSet();
     syncThemeSheet();
+    paintModeSegs();
+  }
+  /* 설정·테마 시트의 라이트/다크/시스템 버튼을 지금 모드에 맞춰 칠해요 */
+  /* v61: 「시스템」 모드 — 폰의 라이트/다크 설정이 바뀌면 바로 따라가요 */
+  var mqBound = false;
+  function watchSystemMode() {
+    if (mqBound) return;
+    mqBound = true;
+    try {
+      var mq = window.matchMedia("(prefers-color-scheme: dark)");
+      var on = function () { if (!S) return; if (modeOf() === "system") { applyTheme(); paintModeSegs(); } };
+      if (mq.addEventListener) mq.addEventListener("change", on);
+      else if (mq.addListener) mq.addListener(on);
+    } catch (e) {}
+  }
+  function paintModeSegs() {
+    var m = modeOf();
+    document.querySelectorAll('[data-group="mode"] .seg-btn').forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-mode") === m);
+      b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false");
+    });
+  }
+  function modeSegHtml() {
+    var m = modeOf();
+    return '<div class="seg seg-sm" data-group="mode" role="group" aria-label="화면 모드">' +
+      ["light", "dark", "system"].map(function (k) {
+        return '<button type="button" class="seg-btn' + (m === k ? " active" : "") +
+          '" data-act="mode" data-mode="' + k + '" aria-pressed="' + (m === k ? "true" : "false") + '">' +
+          (k === "light" ? "라이트" : k === "dark" ? "다크" : "시스템") + "</button>";
+      }).join("") + "</div>";
   }
 
   /* 예전 이름(schedBg·ourBg)은 홈 제목 색 하나로 모읍니다 */
@@ -827,7 +877,7 @@
     });
     return {
       v: 1,
-      mode: t.mode === "dark" ? "dark" : "light",
+      mode: (t.mode === "dark" || t.mode === "system") ? t.mode : "light",
       cap: ltHex(t.cap),
       pages: pages,
       homeTitleBg: ltHex(t.homeTitleBg),
@@ -860,7 +910,7 @@
       LT = themeFromState(); localThemeWrite(LT); return;
     }
     S.theme = S.theme || {};
-    S.theme.mode = LT.mode === "dark" ? "dark" : "light";
+    S.theme.mode = (LT.mode === "dark" || LT.mode === "system") ? LT.mode : "light";
     S.theme.cap = ltHex(LT.cap);
     var pages = {};
     Object.keys(LT.pages || {}).forEach(function (k) {
@@ -1218,29 +1268,68 @@
     return html;
   }
 
-  function renderHome() {
-    var html = "";
-    /* v20: 「투로그」 앞의 두 네모 로고를 지웠고, v56: 왼쪽 「투로그 (twolog)」 글씨까지 지웠어요 — 홈은 오른쪽 아이콘만
-       v58: 컬러 아이콘 옆에 톱니바퀴(홈 위젯 설정)를 더했습니다 */
-    html += '<div class="brand' + capCls("home") + '"' + capStyle("home") + ' data-pg="home">' +
-      '<button class="icon-btn pal first" data-act="toggleMode" aria-label="' + modeLabel() + '" title="' + modeLabel() + '">' + modeIcon() + "</button>" +
-      '<button class="icon-btn pal" data-act="openTheme" aria-label="컬러" title="컬러">' + IC.palette + "</button>" +
-      '<button class="icon-btn pal hw-open" data-act="openHomeWidgets" aria-label="홈 위젯 설정" title="홈 위젯 설정">' + IC.gear + "</button></div>";
-
-    /* ---- 켜 둔 위젯을 저장된 순서대로 ---- */
-    var st = hwState(), shown = 0;
-    st.order.forEach(function (id) {
-      var w = hwById(id);
-      if (!w || !st.on[id]) return;
-      shown += 1;
-      html += '<div class="hw-w" data-hw="' + w.id + '">' + w.render() + "</div>";
-    });
-    /* 아무 위젯도 켜지 않았을 때 — 무엇을 하면 되는지 한 줄 */
-    if (!shown) {
-      html += '<div class="empty hw-none">홈에 보여 줄 위젯이 없어요.<br>오른쪽 위 톱니바퀴에서 골라 보세요.</div>';
+  /* ==========================================================================
+     v61: 홈 — 카드 4개만 (함께한 날 · 오늘 일정 · 같이 할 일 · 이번 달 지출)
+       · 카드: 0.5px solid var(--line) 테두리 · 모서리 12px · 그림자 없음
+       · 설정은 오른쪽 위 프로필 아이콘으로 (하단 탭에서 빠졌어요)
+     ========================================================================== */
+  function homeCard(kind, title, more, body) {
+    return '<section class="hm-card" data-card="' + kind + '">' +
+      '<div class="hm-hd"><h2>' + esc(title) + "</h2>" +
+      (more ? '<span class="hm-more">' + esc(more) + "</span>" : "") + "</div>" + body + "</section>";
+  }
+  function homeDdayCard() {
+    var dl = ddayLabel(Math.max(0, diffDays(S.couple.since, today)));
+    var ann = nextAnniversary();
+    var body = '<div class="hm-dday">' + avSpan("me", "hm-av") +
+      '<div class="hm-dmid"><div class="hm-cap">' + esc(ddayPhrase()) + "</div>" +
+      '<div class="hm-num">' + dl.text + "</div>" +
+      (ann ? '<div class="hm-chip">' + ann.n + "주년 " + (ann.days === 0 ? "오늘" : "D-" + ann.days) + "</div>" : "") +
+      "</div>" + avSpan("you", "hm-av") + "</div>";
+    return homeCard("dday", "함께한 날", "", body);
+  }
+  function homeSchedCard() {
+    var evs = S.events.filter(function (e) { return evCovers(e, today); }).sort(byTimeAsc).slice(0, 3);
+    var body = '<div class="hm-list">';
+    if (evs.length) {
+      evs.forEach(function (e) {
+        body += '<div class="hm-row"><span class="hm-time">' + esc(evWhenK(e) || "종일") + "</span>" +
+          '<span class="hm-t" title="' + esc(e.title) + '">' + esc(e.title) + "</span></div>";
+      });
+    } else {
+      body += '<div class="hm-empty">오늘은 일정이 없어요</div>';
     }
-    html += '<div style="height:18px"></div>';
-
+    body += "</div>";
+    return homeCard("sched", "오늘 일정", evs.length ? evs.length + "개" : "", body);
+  }
+  function homeTodoCard() {
+    var list = (S.todos || []).filter(function (t) { return t && !t.done; });
+    var body = '<div class="hm-list">';
+    if (list.length) {
+      list.slice(0, 3).forEach(function (t) {
+        body += '<div class="hm-row hm-todo"><span class="hm-dot" aria-hidden="true"></span>' +
+          '<span class="hm-t">' + esc(t.text) + "</span></div>";
+      });
+    } else {
+      body += '<div class="hm-empty">남은 할 일이 없어요</div>';
+    }
+    body += "</div>";
+    return homeCard("todo", "같이 할 일", list.length ? list.length + "개" : "", body);
+  }
+  function homeExpenseCard() {
+    var ym = today.slice(0, 7), st = hwExpenseSum(ym);
+    var body = st.n
+      ? '<div class="hm-money">' + expWon(st.spent) + "</div>" +
+        '<div class="hm-sub">' + (st.dep > 0 ? "입금 " + expWon(st.dep) + " · 잔액 " + expWon(st.dep - st.spent) : expMonthTxt(ym) + " 함께 쓴 돈") + "</div>"
+      : '<div class="hm-empty">이번 달 지출 내역이 아직 없어요</div>';
+    return homeCard("expense", "이번 달 지출", expMonthTxt(ym), body);
+  }
+  function renderHome() {
+    var html = '<div class="home-top">' +
+      '<button type="button" class="home-profile" data-act="goSet" aria-label="설정" title="설정">' +
+      avSpan("me", "hp-av") + "</button></div>";
+    html += homeDdayCard() + homeSchedCard() + homeTodoCard() + homeExpenseCard();
+    html += '<div style="height:20px"></div>';
     $("#s-home").innerHTML = html;
   }
 
@@ -2158,7 +2247,8 @@
   function cardSheetHtml(k, g, isNew) {
     var items = isNew ? (newCard ? newCard.items.slice() : [])
       : itemsOf(k).filter(function (x) { return x.gid === g.id; }).sort(byDone);
-    var h = '<div class="sheet-hd card-hd"><button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
+    var h = '<div class="sheet-hd"><h2>' + (isNew ? "새 리스트" : "리스트") +
+      '</h2><button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
     /* 제목을 시트 맨 위로 — 카드에서 가장 크게 보이는 값이라 먼저 고쳐요.
        v19: 입력칸 아래 부가설명 줄은 지웠어요 (제목 → To-do 로 바로).
        v21: 제목 입력칸 바로 위에 제목 바탕색 컬러판을 두었어요. */
@@ -4778,14 +4868,15 @@
       '<span class="ic">' + IC.plus + '</span><span class="nm">직접 입력</span></button>';
 
     var h = '<div class="sheet-hd exp-shd">' +
-      '<button type="button" class="icon-btn" data-close="1" aria-label="닫기">' + IC.left + "</button>" +
+      '<h2>' + (tx === "deposit" ? "입금" : "지출") + " " + (isEdit ? "수정" : "기록") + "</h2>" +
       '<div class="exp-seg">' +
         '<button type="button" class="' + (tx === "expense" ? "on" : "") + '" data-act="expTx" data-tx="expense">지출</button>' +
         '<button type="button" class="' + (tx === "deposit" ? "on" : "") + '" data-act="expTx" data-tx="deposit">입금</button>' +
       "</div>" +
       (isEdit
         ? '<button type="button" class="icon-btn exp-delbtn" data-act="delListItem" data-list="' + l.id + '" data-id="' + it.id + '" aria-label="삭제">' + IC.trash + "</button>"
-        : '<span class="exp-hdsp"></span>') +
+        : "") +
+      '<button type="button" class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button>" +
       "</div>";
     h += '<form class="exp-form" id="sheetForm" data-tx="' + tx + '">' +
       '<input type="hidden" name="txType" value="' + tx + '">' +
@@ -5398,6 +5489,7 @@
     if (sheetWrap.classList.contains("sheet-center")) { bindViewportFit(); fitCenterSheet(); }
   }
   function closeSheet() {
+    pinFlow = null;
     personSheetWho = null;
     personBack = false;
     openCard = null;
@@ -6154,9 +6246,8 @@
     });
     var saveWord = edit ? "저장" : "추가";
     return '<div class="sheet-hd ev-hd">' +
-      '<button type="button" class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button>" +
       "<h2>일정 " + saveWord + "</h2>" +
-      '<button type="submit" form="sheetForm" id="evSave" class="icon-btn ev-chk" aria-label="일정 ' + saveWord + '" title="일정 ' + saveWord + '">' + IC_CHK + "</button>" +
+      '<button type="button" class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button>" +
       "</div>" +
       '<form class="form eform" id="sheetForm">' +
       '<input type="hidden" name="color" value="' + ecol + '">' +
@@ -6257,7 +6348,7 @@
       '<button type="button" class="seg-btn' + (c.fmt === "Y" ? "" : " active") + '" data-act="fmt" data-fmt="D">일수로 · D+365일</button>' +
       '<button type="button" class="seg-btn' + (c.fmt === "Y" ? " active" : "") + '" data-act="fmt" data-fmt="Y">연·일로 · 1년 4일째</button>' +
       '</div><input type="hidden" name="fmt" value="' + (c.fmt === "Y" ? "Y" : "D") + '"></div>' +
-      '<p style="font-size:11.5px;color:var(--ink-3);line-height:1.6;margin-top:-2px">이 날을 기준으로 D-day와 기념일을 계산해요.</p>';
+      '<p class="sheet-sub" style="margin-top:-2px">이 날을 기준으로 D-day와 기념일을 계산해요.</p>';
 
     /* 2. 기념일 & 생일 — 주년은 그대로, 두 사람 생일은 달력에서 바로 고쳐요 */
     h += '<div class="mile-hd">기념일</div><div class="mile">';
@@ -6359,14 +6450,11 @@
     /* v19: 위 안내 문구·팔레트 제목 라벨(다가오는 일정 · N월의 우리)·헥스 코드를 지웠어요.
        화면(라이트/다크) → 컬러(12색 팔레트 · 컬러/기본) → 설명 → 완료 순서이고,
        두 섹션 제목 「화면」·「컬러」는 같은 .cp-hd 캡션으로 크기·굵기를 똑같이 맞춥니다. */
-    return sheetHead("컬러") +
-      '<div class="cp"><div class="cp-hd"><span>화면</span><span class="cp-val">' + (dark ? "다크" : "라이트") + '</span></div>' +
-      '<div class="seg seg-sm" data-group="mode">' +
-      '<button type="button" class="seg-btn' + (dark ? "" : " active") + '" data-act="mode" data-mode="light">라이트</button>' +
-      '<button type="button" class="seg-btn' + (dark ? " active" : "") + '" data-act="mode" data-mode="dark">다크</button>' +
-      "</div></div>" +
-      '<div class="cp" role="group" aria-label="홈 제목 줄·버튼 색">' +
-      '<div class="cp-hd"><span>컬러</span></div>' +
+    return sheetHead("테마 관리") +
+      '<div class="cp"><div class="cp-hd"><span>화면 모드</span><span class="cp-val">' + modeText() + '</span></div>' +
+      modeSegHtml() + "</div>" +
+      '<div class="cp" role="group" aria-label="포인트 색">' +
+      '<div class="cp-hd"><span>포인트 색</span></div>' +
       cpGrid("homeTitleBg", t.homeTitleBg, MUTED, "#F2CFC9") + "</div>" +
       '<p class="cp-note">고른 색은 홈 제목 줄(문구) 바탕과 저장·완료 같은 기본 버튼에 함께 칠해지고, 제목 줄 글씨는 색에 맞춰, 버튼 글씨는 검정으로 또렷하게 보여요. 바로 적용되고 앱을 다시 열어도 그대로 남아 있어요. ‘기본’으로 두면 원래대로 돌아가요.</p>' +
       '<button class="btn-primary" data-close="1">완료</button>';
@@ -7316,10 +7404,11 @@
     }).join("");
   }
 
+  /* v61: 알림 설정 — 설명은 한 줄로 짧게 */
   var NOTIFS = [
-    { k: "anni", n: "기념일 알림", d: "생일과 기념일 하루 전에 알려드려요" },
-    { k: "today", n: "오늘의 일정 알림", d: "그날 아침, 오늘 일정을 모아 알려드려요" },
-    { k: "dday", n: "D-Day 리마인드", d: "매달 같은 날, 함께한 날을 세어 알려드려요" }
+    { k: "anni", n: "기념일 알림", d: "생일·기념일 하루 전" },
+    { k: "today", n: "오늘의 일정 알림", d: "아침에 오늘 일정 요약" },
+    { k: "dday", n: "D-Day 리마인드", d: "매달 함께한 날" }
   ];
   function notifOn(k) {
     var n = S.notif || {};
@@ -7328,9 +7417,10 @@
   function notifRows() {
     return NOTIFS.map(function (n) {
       var on = notifOn(n.k);
-      return '<button type="button" class="row tap notif" data-act="toggleNotif" data-key="' + n.k + '" aria-pressed="' + (on ? "true" : "false") + '">' +
-        '<div class="body"><div class="t">' + esc(n.n) + "</div><div class=\"m\">" + esc(n.d) + "</div></div>" +
-        '<span class="tgl' + (on ? " on" : "") + '"><i></i></span></button>';
+      return '<button type="button" class="notif-row" data-act="toggleNotif" data-key="' + n.k + '"' +
+        ' role="switch" aria-checked="' + (on ? "true" : "false") + '">' +
+        '<span class="nb"><span class="nt">' + esc(n.n) + '</span><span class="nd">' + esc(n.d) + "</span></span>" +
+        '<span class="tgl' + (on ? " on" : "") + '" aria-hidden="true"><i></i></span></button>';
     }).join("");
   }
   function notifSummary() {
@@ -7347,9 +7437,9 @@
   }
   function themeSummary() {
     var t = S.theme || {};
-    var parts = [t.mode === "dark" ? "다크" : "라이트", fontOf(t.font).n];
+    var parts = [modeText(t.mode), fontOf(t.font).n];
     if (t.cap) parts.push("캡션 색");
-    if (t.homeTitleBg) parts.push("홈 제목 색");
+    if (t.homeTitleBg) parts.push("포인트 색");
     return parts.join(" · ");
   }
 
@@ -7357,20 +7447,17 @@
   function themeManagerHtml() {
     var t = S.theme || {}, dark = t.mode === "dark";
     var h = sheetHead("테마 관리");
-    h += '<div class="cp"><div class="cp-hd"><span>화면</span><span class="cp-val">' + (dark ? "다크" : "라이트") + '</span></div>' +
-      '<div class="seg seg-sm" data-group="mode">' +
-      '<button type="button" class="seg-btn' + (dark ? "" : " active") + '" data-act="mode" data-mode="light">라이트</button>' +
-      '<button type="button" class="seg-btn' + (dark ? " active" : "") + '" data-act="mode" data-mode="dark">다크</button>' +
-      "</div></div>";
+    h += '<div class="cp"><div class="cp-hd"><span>화면 모드</span><span class="cp-val">' + modeText() + '</span></div>' +
+      modeSegHtml() + "</div>";
     h += '<div class="cp"><div class="cp-hd"><span>페이지 캡션 색</span><span class="cp-val">' +
       (String(t.cap || "").toUpperCase() || "기본") + "</span></div>" + capPickAll() +
       '<p class="cp-note" style="margin-top:10px">홈·노트·사진첩·My 제목 줄에 한 번에 적용돼요. 글씨는 늘 검정으로 또렷하게 보여요.</p></div>';
     h += '<div class="cp"><div class="cp-hd"><span>일정 색</span><span class="cp-val">소영 · 준영 · 공동</span></div>' +
       colorPickRow("me") + colorPickRow("you") + colorPickRow("both") + "</div>";
     /* v23: 「{월}월의 우리」 섹션이 홈에서 사라져 색 이름도 「다가오는 일정」 하나로 */
-    h += '<div class="cp"><div class="cp-hd"><span>홈 제목 색</span><span class="cp-val">뮤트 톤</span></div>' +
-      cpBlock("다가오는 일정", "homeTitleBg", t.homeTitleBg, MUTED, "#F2CFC9") +
-      '<p class="cp-note" style="margin-top:10px">제목 줄과 저장·완료 버튼에 같은 색이 칠해져요. 일정 목록은 흰 바탕으로 남아요.</p></div>';
+    h += '<div class="cp"><div class="cp-hd"><span>포인트 색</span><span class="cp-val">뮤트 톤</span></div>' +
+      cpBlock("", "homeTitleBg", t.homeTitleBg, MUTED, "#F2CFC9") +
+      '<p class="cp-note" style="margin-top:10px">활성 탭·토글·포커스에 한 가지 색으로 쓰여요. 다크 모드에서는 더 밝게 보정돼요.</p></div>';
     h += '<div class="cp"><div class="cp-hd"><span>폰트</span><span class="cp-val">' + esc(fontOf(t.font).n) + '</span></div>' +
       '<div class="font-list">' + fontRows() + "</div></div>";
     /* v35: 이 설정들은 이 폰에만 저장된다는 한 줄 안내 */
@@ -7494,9 +7581,11 @@
       setRow("lockArchiveSheet", IC.lock, "잠금 · 보관",
         lockOn() ? "화면 잠금 켜짐 · 기록 PDF 보내기" : "화면 잠금 · 기록 PDF 보내기") + "</div>";
 
-    /* ---- 3. 꾸미기 ---- */
+    /* ---- 3. 꾸미기 (v61: 화면 모드 라이트/다크/시스템 선택을 맨 위에) ---- */
     h += '<div class="my-gap"></div>';
     h += setSec("꾸미기");
+    h += '<div class="set-group mode-card"><div class="mode-hd"><span class="mi" aria-hidden="true">' + IC.display +
+      '</span><span class="mt">화면 모드</span></div>' + modeSegHtml() + "</div>";
     h += '<div class="set-group">' + setRow("openThemeManager", IC.palette, "테마 관리", themeSummary()) + "</div>";
     /* v35: 모드·색·폰트는 각자 폰에만 */
     h += '<div class="set-hint" style="margin:8px 20px 0">화면 모드·컬러·폰트는 이 폰에만 저장돼요.</div>';
@@ -7626,23 +7715,89 @@
     }
   }
 
+  /* v61: 4칸 PIN 입력 — 1/2 → 2/2 두 단계, 틀리면 --danger 테두리와 안내 */
+  var pinFlow = null;   /* { phase:"verify"|"first"|"second", buf, first, err } */
+  function pinStart() {
+    pinFlow = { phase: lockOn() ? "verify" : "first", buf: "", first: "", err: "" };
+  }
+  function pinHint() {
+    if (!pinFlow) return "";
+    if (pinFlow.phase === "verify") return "지금 비밀번호를 입력하세요";
+    if (pinFlow.phase === "first") return "비밀번호 4자리를 입력하세요";
+    return "한 번 더 입력하세요";
+  }
+  function pinStep() {
+    if (!pinFlow) return "";
+    return pinFlow.phase === "verify" ? "" : (pinFlow.phase === "first" ? "1/2" : "2/2");
+  }
+  function pinInner() {
+    var h = '<div class="pin-step">' + pinStep() + "</div>";
+    h += '<div class="pin-hint">' + pinHint() + "</div>";
+    h += '<div class="pin-boxes' + (pinFlow && pinFlow.err ? " bad" : "") + '" role="group" aria-label="4자리 숫자">';
+    for (var i = 0; i < 4; i++) {
+      var cls = "pin-box";
+      if (pinFlow && i < pinFlow.buf.length) cls += " on";
+      else if (pinFlow && i === pinFlow.buf.length && !pinFlow.err) cls += " cur";
+      h += '<span class="' + cls + '" aria-hidden="true">' + (pinFlow && i < pinFlow.buf.length ? "●" : "") + "</span>";
+    }
+    h += '</div><div class="pin-msg" role="status">' + (pinFlow && pinFlow.err ? esc(pinFlow.err) : "") + "</div>";
+    h += '<div class="pin-pad">';
+    for (var n = 1; n <= 9; n++) h += '<button type="button" class="pk" data-act="pinKey" data-k="' + n + '">' + n + "</button>";
+    h += '<button type="button" class="pk ghost" data-act="pinKey" data-k="clear" aria-label="전체 삭제">전체 삭제</button>' +
+      '<button type="button" class="pk" data-act="pinKey" data-k="0">0</button>' +
+      '<button type="button" class="pk ghost" data-act="pinKey" data-k="del" aria-label="지우기">지우기</button>';
+    return h + "</div>";
+  }
+  function pinPaint() {
+    var el = document.getElementById("pinFlow");
+    if (el && pinFlow) el.innerHTML = pinInner();
+  }
+  function pinFinish() {
+    var wasOn = lockOn();
+    lockSave({ on: true, pin: pinFlow.first });
+    pinFlow = null;
+    closeSheet();
+    if (lockReturn === "archive") {
+      lockReturn = "";
+      renderSet();
+      openSheet(formLockArchive(), null);
+    } else renderSet();
+    toast(wasOn ? "비밀번호를 바꿨어요" : "화면 잠금을 켰어요");
+  }
+  function pinKey(k) {
+    if (!pinFlow) return;
+    if (k === "del") pinFlow.buf = pinFlow.buf.slice(0, -1);
+    else if (k === "clear") pinFlow.buf = "";
+    else if (/^\d$/.test(k) && pinFlow.buf.length < 4) { pinFlow.buf += k; pinFlow.err = ""; }
+    if (pinFlow.buf.length === 4) {
+      var v = pinFlow.buf;
+      if (pinFlow.phase === "verify") {
+        if (v === lockCfg().pin) { pinFlow.phase = "first"; pinFlow.buf = ""; pinFlow.err = ""; }
+        else { pinFlow.buf = ""; pinFlow.err = "지금 비밀번호가 달라요. 다시 입력하세요."; }
+      } else if (pinFlow.phase === "first") {
+        pinFlow.first = v; pinFlow.phase = "second"; pinFlow.buf = ""; pinFlow.err = "";
+      } else if (v === pinFlow.first) {
+        pinFinish(); return;
+      } else {
+        pinFlow.phase = "first"; pinFlow.buf = ""; pinFlow.first = "";
+        pinFlow.err = "숫자가 달라요. 다시 입력하세요.";
+      }
+    }
+    pinPaint();
+  }
+
   function formLock() {
     var on = lockOn();
+    if (!pinFlow) pinStart();
     var h = sheetHead("화면 잠금");
     h += '<p class="sheet-sub">' + (on
-      ? "지금 화면 잠금이 켜져 있어요. 앱을 열 때 4자리 숫자를 먼저 확인해요."
-      : "앱을 열 때 4자리 숫자를 먼저 확인해요. 이 기기에서만 쓰는 간단한 잠금이에요.") + "</p>";
-    h += '<form class="form" id="lockForm" style="margin-top:12px">';
-    if (on) h += '<div class="f"><label>지금 비밀번호</label><input class="field" type="password" name="cur" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4자리"></div>';
-    h += '<div class="f"><label>' + (on ? "새 비밀번호" : "4자리 비밀번호") + '</label><input class="field" type="password" name="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4자리 숫자" required></div>' +
-      '<div class="f"><label>한 번 더</label><input class="field" type="password" name="pin2" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="같은 숫자" required></div>' +
-      '<button class="btn-primary" type="submit">' + (on ? "비밀번호 바꾸기" : "잠금 켜기") + "</button></form>";
+      ? "지금 비밀번호를 확인한 뒤 새 숫자를 정해요."
+      : "앱을 열 때 4자리 숫자를 먼저 확인해요. 이 기기에만 저장돼요.") + "</p>";
+    h += '<div class="pin-flow" id="pinFlow">' + pinInner() + "</div>";
     if (on) {
-      h += '<div style="height:10px"></div><button class="btn-line" data-act="lockOff">잠금 끄기</button>';
-      h += '<button class="btn-line" data-act="lockForgot" style="margin-top:8px;color:var(--ink-3)">비밀번호를 잊었어요</button>';
+      h += '<button type="button" class="btn-text" data-act="lockForgot">비밀번호를 잊었어요</button>';
     }
-    h += '<p class="cp-note" style="margin-top:14px">비밀번호는 이 기기에만 저장돼요. 두 사람이 같이 쓰는 앱이라면 서로 아는 숫자로 정해 두는 게 좋아요.</p>';
-    h += '<div style="height:10px"></div><button class="btn-line" data-close="1">닫기</button>';
+    h += '<div style="height:6px"></div><button type="button" class="btn-line" data-close="1">닫기</button>';
     return h;
   }
 
@@ -7827,16 +7982,16 @@
     if (current === "diary") renderDiary();
     if (current === "photo") renderPhoto();
     if (current === "set") renderSet();
+    /* v61: 하단 탭은 오늘 · 캘린더 · 노트 · 사진첩 네 개. 설정은 홈 오른쪽 위 프로필 */
     var tabs = [
-      ["home", "홈", IC.home],
+      ["home", "오늘", IC.home],
       ["cal", "캘린더", IC.cal],
       ["diary", "노트", IC.diary],
-      ["photo", "사진첩", IC.photo],
-      ["set", "설정", IC.person]
+      ["photo", "사진첩", IC.photo]
     ];
     $("#tabbar").innerHTML = tabs.map(function (t) {
-      return '<button class="tab' + (current === t[0] ? " active" : "") + '" data-act="nav" data-screen="' + t[0] + '">' +
-        '<span class="ic">' + t[2] + "</span><span>" + t[1] + "</span></button>";
+      return '<button class="tab' + (current === t[0] ? " active" : "") + '" data-act="nav" data-screen="' + t[0] + '" aria-current="' + (current === t[0] ? "page" : "false") + '">' +
+        '<span class="ic">' + t[2] + '</span><span class="lb">' + t[1] + '</span></button>';
     }).join("");
   }
 
@@ -7913,9 +8068,11 @@
     var act = el.getAttribute("data-act");
 
     if (act === "nav") { go(el.getAttribute("data-screen")); return; }
+    if (act === "goSet") { go("set"); return; }
 
     /* v18: 화면 잠금 · 기록 PDF */
-    if (act === "lockSheet") { openSheet(formLock()); return; }
+    if (act === "lockSheet") { pinStart(); openSheet(formLock()); return; }
+    if (act === "pinKey") { pinKey(el.getAttribute("data-k")); return; }
     /* v60: 토글 스위치 — 끼면 4자리 비밀번호 설정, 켜져 있을 때 누르면 끄기 */
     if (act === "lockToggle") {
       if (lockOn()) {
@@ -7929,6 +8086,7 @@
       }
       /* 잠금 · 보관 시트에서 켰으면, 비밀번호를 정한 뒤 그 시트로 돌아와요 */
       lockReturn = (sheet && sheet.querySelector('[data-act="lockToggle"]')) ? "archive" : "";
+      pinStart();
       openSheet(formLock());
       return;
     }
@@ -8887,7 +9045,7 @@
       S.notif = S.notif || {};
       S.notif[nk] = non;
       save();
-      el.setAttribute("aria-pressed", non ? "true" : "false");
+      el.setAttribute("aria-checked", non ? "true" : "false");
       var tg = el.querySelector(".tgl");
       if (tg) tg.classList.toggle("on", non);
       if (current === "set") renderSet();
@@ -10099,6 +10257,7 @@
     applyTheme();
     renderAll();
     BOOTED = true;
+    watchSystemMode();
     loadPhotoUrls();
     /* v18: 잠금이 켜져 있으면 앱을 열 때 4자리 화면을 먼저 */
     if (lockOn()) showLock();
@@ -10159,6 +10318,10 @@
     rerender: function () { if (BOOTED) { applyTheme(); renderAll(); } },
     toast: function (m) { toast(m); },
     go: go,
+    /* v61: 화면 모드 확인·전환 (테스트·설정 화면 공용) */
+    setMode: setMode,
+    get mode() { return modeOf(); },
+    get isDark() { return modeIsDark(); },
     loadPhotoUrls: loadPhotoUrls,
     get state() { return S; },
     get store() { return Store; }

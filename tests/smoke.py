@@ -110,10 +110,9 @@ with sync_playwright() as p:
     page.goto("http://127.0.0.1:%d/" % PORT, wait_until="networkidle")
     page.wait_for_timeout(500)
 
-    check("5개 탭", page.locator("#tabbar .tab").count() == 5, page.locator("#tabbar .tab").count())
-    check("홈 브랜드", page.locator("#s-home .brand b").count() == 0
-          and page.locator('#s-home .brand [data-act="toggleMode"]').count() == 1
-          and page.locator('#s-home .brand [data-act="openTheme"]').count() == 1)
+    check("하단 4개 탭 (오늘·캘린더·노트·사진첩)", page.locator("#tabbar .tab").count() == 4, page.locator("#tabbar .tab").count())
+    check("홈 머리 — 오른쪽 위 프로필 아이콘", page.locator("#s-home .brand").count() == 0
+          and page.locator("#s-home .home-profile").count() == 1)
 
     page.locator("#tabbar .tab").nth(1).click()
     page.wait_for_timeout(250)
@@ -157,8 +156,10 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
 
-    page.locator("#tabbar .tab").nth(4).click()
+    page.locator("#tabbar .tab").nth(0).click()
     page.wait_for_timeout(250)
+    page.locator("#s-home .home-profile").click()   # v61: 설정은 홈 오른쪽 위 프로필
+    page.wait_for_timeout(350)
     page.locator('#s-set [data-act="linkSheet"]').first.click()
     page.wait_for_timeout(300)
     check("설정 초대 코드", len(page.locator("#sheet .set-code").inner_text().replace(" ", "")) == 6)

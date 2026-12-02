@@ -11,7 +11,7 @@
    · 섹션 이름: 계정 및 커플 연결 · 잠금 · 보관 · 꾸미기 · 알림 설정 · 계정 관리 · 앱 정보
 4) 커플 카드
    · 이메일은 앞 3글자만 — 5_clock@naver.com → 5_c***@naver.com (전체 주소는 안 보임)
-   · 상대 사진 안내(「사진은 ○○ 폰에서」 자리)는 11px 회색 캡션(.cc-sub.cc-cap)
+   · 상대 사진 안내(「사진은 ○○ 폰에서」 자리)는 13px 회색 캡션(.cc-sub.cc-cap)
 5) 화면 잠금 = 토글 스위치
    · 「잠금 · 보관」 시트의 화면 잠금 줄은 › 대신 .tgl 스위치 (role=switch · aria-checked)
    · 끈 상태에서 누르면 기존 4자리 비밀번호 설정 시트가 열림
@@ -111,8 +111,19 @@ def watch(page, bucket):
 
 
 def tab(page, idx, wait=700):
+    if idx == 4:
+        # v61: 설정은 하단 탭이 아니라 홈 오른쪽 위 프로필 — 화면 이동으로 연다
+        page.evaluate("() => window.__app.go('set')")
+        page.wait_for_timeout(wait)
+        return
     page.locator("#tabbar .tab").nth(idx).click()
     page.wait_for_timeout(wait)
+
+
+def open_set(page):
+    # v61: 설정은 하단 탭이 아니라 홈 오른쪽 위 프로필 아이콘
+    page.evaluate("() => window.__app.go('set')")
+    page.wait_for_timeout(700)
 
 
 SET_STATE = """() => {
@@ -202,9 +213,9 @@ with sync_playwright() as p:
 
     sw = page.request.get(URL + "sw.js").text()
     app_js = page.request.get(URL + "app.js").text()
-    check("sw.js 캐시 버전 twolog-v60", 'const VERSION = "twolog-v60"' in sw,
+    check("sw.js 캐시 버전 twolog-v61", 'const VERSION = "twolog-v61"' in sw,
           re.search(r'const VERSION = "[^"]+"', sw))
-    check("app.js 버전 상수 v60", 'var APP_VERSION = "v60"' in app_js,
+    check("app.js 버전 상수 v61", 'var APP_VERSION = "v61"' in app_js,
           re.search(r'var APP_VERSION = "[^"]+"', app_js))
     check("예전 v59 문자열이 남아 있지 않음",
           "twolog-v59" not in sw and 'APP_VERSION = "v59"' not in app_js)
@@ -214,10 +225,10 @@ with sync_playwright() as p:
     # 이메일 마스킹 확인용 — 로그인한 계정처럼 내 이메일을 넣어 둡니다
     page.evaluate("() => { window.__app.state.auth.email = '5_clock@naver.com'; window.__app.rerender(); }")
     page.wait_for_timeout(400)
-    tab(page, 4, 800)
+    open_set(page)
 
     st = page.evaluate(SET_STATE)
-    check("설정 맨 위에 「버전 v60」", st["ver"].strip() == "버전 v60", st["ver"])
+    check("설정 맨 위에 「버전 v60」", st["ver"].strip() == "버전 v61", st["ver"])
     check("화면 제목은 「설정」", st["h1"] == "설정", st["h1"])
 
     # ==================================================================
@@ -226,7 +237,7 @@ with sync_playwright() as p:
     check("섹션 이름 — 계정 및 커플 연결 · 잠금 · 보관 · 꾸미기 · 알림 설정 · 계정 관리 · 앱 정보",
           st["sections"] == ["계정 및 커플 연결", "잠금 · 보관", "꾸미기", "알림 설정", "계정 관리", "앱 정보"],
           st["sections"])
-    check("둥근 그룹 카드(.set-group)가 6장", len(st["groups"]) == 6, [g["cls"] for g in st["groups"]])
+    check("둥근 그룹 카드(.set-group)가 7장 (화면 모드 카드 포함)", len(st["groups"]) == 7, [g["cls"] for g in st["groups"]])
     check("카드 모서리가 둥글다 (border-radius 14px)",
           all(g["radius"] == "14px" for g in st["groups"]), [g["radius"] for g in st["groups"]])
     check("카드는 화면 좌우 20px 안쪽", all(g["ml"] == "20px" and g["mr"] == "20px" for g in st["groups"]),
@@ -234,13 +245,13 @@ with sync_playwright() as p:
     check("카드 테두리는 얇은 1px", all(g["border"].startswith("1px") for g in st["groups"]),
           [g["border"] for g in st["groups"]])
     check("계정 관리 카드 한 장에 두 줄 (로그아웃 · 커플 연결 해제)",
-          [g["rows"] for g in st["groups"]][4] == 2,
+          [g["rows"] for g in st["groups"]][5] == 2,
           [g["rows"] for g in st["groups"]])
     acc_rows = [r for r in st["rows"] if r["act"] in ("logout", "unlink")]
     check("앱 정보 카드 한 장에 버전 · 문의하기 두 줄",
-          [g["rows"] for g in st["groups"]][5] == 2, [g["rows"] for g in st["groups"]])
-    check("한 카드 안의 줄 사이는 얇은 1px 실선 구분선(var(--line) = 232,232,237)",
-          len(acc_rows) == 2 and acc_rows[1]["borderTop"] == "1px rgb(232, 232, 237)",
+          [g["rows"] for g in st["groups"]][6] == 2, [g["rows"] for g in st["groups"]])
+    check("한 카드 안의 줄 사이는 얇은 1px 실선 구분선(var(--line) = 238,238,239)",
+          len(acc_rows) == 2 and acc_rows[1]["borderTop"] == "1px rgb(238, 238, 239)",
           [(r["act"], r["borderTop"]) for r in acc_rows])
     check("첫 줄에는 위쪽 구분선이 없음", acc_rows[0]["borderTop"].startswith("0px"), acc_rows[0]["borderTop"])
 
@@ -268,9 +279,9 @@ with sync_playwright() as p:
     # ==================================================================
     check("이메일은 앞 3글자만 (5_c***@naver.com)", st["ccSub"] == "5_c***@naver.com", st["ccSub"])
     check("전체 이메일(5_clock@naver.com)은 화면에 보이지 않음", "5_clock" not in st["text"])
-    check("상대 사진 안내 자리는 11px 회색 캡션(.cc-sub.cc-cap)",
-          st["ccCap"] is not None and st["ccCap"]["fs"] == "11px"
-          and st["ccCap"]["color"] == "rgb(166, 166, 171)" and st["ccCap"]["fw"] == "400",
+    check("상대 사진 안내 자리는 13px 회색 캡션(.cc-sub.cc-cap)",
+          st["ccCap"] is not None and st["ccCap"]["fs"] == "13px"
+          and st["ccCap"]["color"] == "rgb(138, 138, 142)" and st["ccCap"]["fw"] == "400",
           st["ccCap"])
     page.wait_for_timeout(1700)      # 안내(toast)가 사라진 뒤에 찍어요
     page.screenshot(path=os.path.join(SHOT, "set-v60-top.png"))
@@ -298,13 +309,17 @@ with sync_playwright() as p:
       return { head: (sh.querySelector('.sheet-hd h2') || {}).textContent || '',
                text: sh.innerText,
                pin: !!sh.querySelector('#lockForm input[name="pin"]'),
-               pin2: !!sh.querySelector('#lockForm input[name="pin2"]') };
+               pin2: !!sh.querySelector('#lockForm input[name="pin2"]'),
+               boxes: sh.querySelectorAll('#pinFlow .pin-box').length };
     }""")
-    check("스위치를 켜면 4자리 비밀번호 설정 시트가 열림",
-          lk["head"] == "화면 잠금" and lk["pin"] and lk["pin2"] and "4자리" in lk["text"], lk)
-    page.fill('#lockForm input[name="pin"]', "1234")
-    page.fill('#lockForm input[name="pin2"]', "1234")
-    page.click('#lockForm button[type="submit"]')
+    check("스위치를 켜면 4칸 PIN 시트가 열림 (입력칸 2개 → 4칸)",
+          lk["head"] == "화면 잠금" and lk["boxes"] == 4 and lk["pin"] is False and lk["pin2"] is False, lk)
+    for k in "1234":
+        page.locator('#sheet [data-act="pinKey"][data-k="%s"]' % k).click()
+        page.wait_for_timeout(80)
+    for k in "1234":
+        page.locator('#sheet [data-act="pinKey"][data-k="%s"]' % k).click()
+        page.wait_for_timeout(80)
     page.wait_for_timeout(800)
     on = page.evaluate(SHEET_STATE)
     saved = page.evaluate("() => localStorage.getItem('twolog:v1:lock')")
@@ -340,7 +355,7 @@ with sync_playwright() as p:
     # ==================================================================
     page.evaluate("() => { document.getElementById('screens').scrollTop = 99999; }")
     page.wait_for_timeout(1900)      # 안내(toast)·스크롤이 끝난 뒤에 찍어요
-    check("앱 정보 줄에 버전 v60", st2["val"] == "v60", st2["val"])
+    check("앱 정보 줄에 버전 v60", st2["val"] == "v61", st2["val"])
     page.screenshot(path=os.path.join(SHOT, "set-v60-bottom.png"))
 
     page.locator('#s-set [data-act="inquirySheet"]').click()
@@ -365,7 +380,7 @@ with sync_playwright() as p:
     t1 = page.evaluate("() => document.getElementById('toast').textContent")
     clip = page.evaluate("() => navigator.clipboard.readText()")
     check("적은 내용을 복사하면 앱 버전과 함께 복사됨",
-          t1 == "문의 내용을 복사했어요" and "설정 화면 아주 깔끔해요" in clip and "v60" in clip,
+          t1 == "문의 내용을 복사했어요" and "설정 화면 아주 깔끔해요" in clip and "v61" in clip,
           (t1, clip[:60]))
     page.locator("#sheet [data-close]").first.click()
     page.wait_for_timeout(400)
@@ -398,14 +413,14 @@ with sync_playwright() as p:
     stub_route(page2)
     page2.goto(URL + "?demo=1", wait_until="networkidle")
     page2.wait_for_timeout(1000)
-    tab(page2, 4, 800)
+    open_set(page2)
 
     g2 = page2.evaluate(SET_STATE)
     unl = [r for r in g2["rows"] if r["act"] == "unlink"][0]
     check("커플 연결 해제는 빨간 글씨 (#D9483B = 217,72,59)",
           unl["titleColor"] == "rgb(217, 72, 59)" and unl["title"] == "커플 연결 해제", unl)
     check("같은 카드의 로그아웃은 검정 글씨 그대로",
-          [r for r in g2["rows"] if r["act"] == "logout"][0]["titleColor"] == "rgb(9, 9, 11)",
+          [r for r in g2["rows"] if r["act"] == "logout"][0]["titleColor"] == "rgb(17, 17, 17)",
           [r for r in g2["rows"] if r["act"] == "logout"][0]["titleColor"])
 
     # 로그아웃 줄 → 기존 로그아웃 확인 시트
@@ -455,4 +470,4 @@ print()
 if fails:
     print("FAILED %d — %s" % (len(fails), fails))
     raise SystemExit(1)
-print("ALL PASS — v60")
+print("ALL PASS — v60 (v61 기준 갱신)")
