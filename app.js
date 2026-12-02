@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v68";
+  var APP_VERSION = "v69";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -827,7 +827,21 @@
     }
     /* 예전 테마 이름(--nm · --log)은 포인트 색으로 합쳤어요 */
     ["--nm", "--nm-soft", "--nm-line", "--nm-dot", "--log", "--log-soft", "--log-line", "--log-sw",
-     "--btn-bg", "--btn-ink", "--point", "--point-ink"].forEach(function (k) { root.style.removeProperty(k); });
+     "--btn-bg", "--btn-ink"].forEach(function (k) { root.style.removeProperty(k); });
+    /* v69: 주요 버튼도 그 탭의 포인트 색 — 저장·추가하기·Add 같은 실행 버튼(--btn)과
+       지출하기·새 다이어리·댓글 보내기(--point)가 지금 보고 있는 탭 색을 따릅니다.
+       탭이 아닌 화면(설정·로그인)은 원래 기본 검정(다크는 흰색) 그대로 둡니다. */
+    var paintTab = (current === "home" || current === "cal" || current === "diary" || current === "photo")
+      ? current : "";
+    var pp = paintTab ? tabPaint(paintTab) : null;
+    if (pp && pp.raw) {
+      root.style.setProperty("--btn", pp.main);
+      root.style.setProperty("--btn-text", pp.ink);
+      root.style.setProperty("--point", pp.main);
+      root.style.setProperty("--point-ink", pp.ink);
+    } else {
+      ["--btn", "--btn-text", "--point", "--point-ink"].forEach(function (k) { root.style.removeProperty(k); });
+    }
     var mt = document.querySelector('meta[name="theme-color"]');
     if (mt) {
       var bg = "";
@@ -2589,11 +2603,11 @@
     var h = '<div class="ngrid">';
     groupsOf(k).forEach(function (g) { h += noteCard(k, g); });
     /* v68: 「새 리스트」 카드 — 모양·크기는 그대로, 색만 노트 탭 포인트 색을 따라가요.
-       바탕은 그 색의 연한 톤(14%), ＋와 글씨는 진한 톤. 아주 연한 색이면 얇은 테두리. */
+       바탕은 그 색의 연한 톤(14%), ＋와 글씨는 진한 톤.
+       v69: 겉 테두리선은 완전히 지웠어요 (연한 색이어도 선을 두르지 않음) — 바탕색만으로 카드가 보입니다. */
     var np = tabPaint("diary");
-    h += '<button type="button" class="ncard new' + (np.isLight ? " lt" : "") + '" data-act="addGroup" data-tab="' + k +
-      '" style="background:' + np.soft + ";color:" + np.main +
-      (np.isLight ? ";box-shadow:inset 0 0 0 0.5px " + np.line : "") + '">' +
+    h += '<button type="button" class="ncard new" data-act="addGroup" data-tab="' + k +
+      '" style="background:' + np.soft + ";color:" + np.main + '">' +
       '<span class="ap" style="color:' + np.main + '">' + IC.plus + '</span><span>새 리스트</span></button>';
     h += "</div>";
     h += '<div style="height:18px"></div>';

@@ -3862,9 +3862,11 @@ html[data-mode="dark"] #sheet .prof-in.prof-bday{color-scheme:dark}
 #s-diary .ngrid .ncard .nc-hd.tint .nc-t{text-align:center; flex:1 1 auto; min-width:0}
 
 /* 「새 리스트」 카드 — 모양·크기는 그대로, 바탕은 포인트 색의 연한 톤 ·
-   ＋와 글씨는 진한 톤 (색은 app.js 가 카드마다 그 탭의 포인트 색으로 칠합니다) */
-#s-diary .ngrid .ncard.new{font-weight:600}
-#s-diary .ngrid .ncard.new:active{filter:brightness(.97); transform:none}
+   ＋와 글씨는 진한 톤 (색은 app.js 가 카드마다 그 탭의 포인트 색으로 칠합니다)
+   v69: 겉 테두리선·테두리 그림자는 «완전히» 없앰 — 아주 연한 색이어도 선을 두르지 않아요 */
+#s-diary .ngrid .ncard.new,
+html[data-mode="dark"] #s-diary .ngrid .ncard.new{border:0 !important; box-shadow:none !important; outline:0 !important}
+#s-diary .ngrid .ncard.new:active{filter:brightness(.97); transform:none; box-shadow:none !important}
 
 /* ---------- 3. 일정 추가: 선택한 함께/소영/준영 칩 테두리를 캘린더 포인트 색으로 ---------- */
 .eform .wopt.active{border-color:var(--ev-acc, var(--accent)); color:var(--text);
@@ -3880,3 +3882,15 @@ html[data-mode="dark"] .eform .wopt.active{color:var(--text)}
 /* v68: 사진첩 진입 순간 «이전 날짜» 자리만 잡아 두고 잠깐 숨김 — 위쪽에 잘린 사진이 비치지 않게.
    스크롤을 시작하면 그대로 드러나요(자리가 그대로라 화면이 튀지 않음). */
 #s-photo .pdays .pday.phide{visibility:hidden}
+
+/* ==========================================================================
+   v69 — 탭 포인트 색을 «주요 버튼»까지 (앱 전체 통일)
+   · --btn / --btn-text : 저장하기·추가하기·Add 같은 실행 버튼 (app.js 가 탭마다 칠함)
+   · --point / --point-ink : 지출하기·새 다이어리·댓글 보내기·가계부 진행률 바
+   · 설정·로그인처럼 탭이 아닌 화면은 기본 검정(다크는 흰색) 그대로
+   ========================================================================== */
+/* 삭제는 어느 탭에서든 늘 빨강 — 포인트 색을 따라가지 않아요 */
+#sheet .btn-del{color:var(--danger)}
+/* 위험 확인 창의 「취소」는 탭 색과 상관없이 진한 기본 버튼 (지우는 쪽은 --danger 글자) */
+#sheet .danger-acts .btn-primary{background:var(--ink); color:var(--bg)}
+html[data-mode="dark"] #sheet .danger-acts .btn-primary{background:var(--ink); color:var(--bg)}
