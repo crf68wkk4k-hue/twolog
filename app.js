@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v72";
+  var APP_VERSION = "v73";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -835,10 +835,9 @@
     return {
       raw: raw, main: main, ink: fillInk(main), text: text,
       soft: rgba(main, 0.14),
-      line: dark ? "rgba(255,255,255,0.18)" : (light ? "rgba(0,0,0,0.14)" : rgba(main, 0.45)),
-      /* v72: 아주 연한 색을 칠한 버튼·칩이 흰 바탕에서 묻히지 않게 두르는 얇은 테두리 */
-      edge: (light && !dark) ? "rgba(0,0,0,0.12)" : "",
-      isLight: light
+      line: dark ? "rgba(255,255,255,0.18)" : (light ? "rgba(0,0,0,0.14)" : rgba(main, 0.45))
+      /* v73: 연한 색이어도 채운 자리에 «겉 테두리»를 두르지 않습니다(요청 #12267·#12275).
+         그래서 v72 의 edge(얇은 테두리 색)는 없앴습니다. 테두리는 팔레트 동그라미뿐. */
     };
   }
   function brightenForDark(hex) {
@@ -882,11 +881,11 @@
       /* v66: 선택 칩(노트 탭·리스트 칩)도 그 탭의 포인트 색으로 */
       root.style.setProperty("--chip-on", afill);
       root.style.setProperty("--chip-on-ink", aink);
-      /* v72: 화면 모드 칸·토글처럼 «칠하는» 자리 — 원색 + 밝기에 맞춘 글씨 + 얇은 테두리 */
+      /* v72: 화면 모드 칸·토글처럼 «칠하는» 자리 — 원색 + 밝기에 맞춘 글씨
+         v73: 연한 색이어도 겉 테두리(--fill-edge)는 두르지 않습니다 — 바탕색만 */
       root.style.setProperty("--fill", afill);
       root.style.setProperty("--fill-ink", aink);
-      root.style.setProperty("--fill-edge",
-        (!dark && lumOf(ac) !== null && lumOf(ac) > 0.55) ? "inset 0 0 0 1px rgba(0,0,0,.12)" : "none");
+      root.style.removeProperty("--fill-edge");
     } else {
       ["--accent", "--accent-ink", "--chip-on", "--chip-on-ink", "--fill", "--fill-ink", "--fill-edge"]
         .forEach(function (k) { root.style.removeProperty(k); });
@@ -2914,10 +2913,10 @@
     });
     h += "</div>";
     h += '<button type="button" class="d41-new" data-act="openDiary" data-list="' + l.id + '" style="' + (function () {
-      /* v68: 검정 대신 노트 탭 포인트 색 — 글씨는 바탕 밝기에 따라, 아주 연한 색이면 얇은 테두리 */
+      /* v68: 검정 대신 노트 탭 포인트 색 — 글씨는 바탕 밝기에 따라
+         v73: 연한 색이어도 겉 테두리는 두르지 않습니다 */
       var np = tabPaint("diary");
-      return "background:" + np.main + ";color:" + np.ink +
-        (np.isLight ? ";box-shadow:inset 0 0 0 0.5px " + np.line : "");
+      return "background:" + np.main + ";color:" + np.ink;
     })() + '">' +
       '<span class="ap">' + IC.plus + '</span><span>새 다이어리</span></button>';
     h += "</div>";
@@ -5817,7 +5816,9 @@
      아래에도 흰 여백이 남습니다(IMG_4849). */
   var PHOTO_DAY_GAP = 20;       /* v62: 날짜 블록 사이 — 20px */
   var PHOTO_SIDE_MIN = 12;      /* v68: 위·아래 흰 여백을 남기는 최소 높이 */
-  var PHOTO_TOP_GAP = 32;       /* v72: 들어올 때 아이콘 줄(🔍 📅 +) 아래 위 여백 — 「한 칸 위로」(IMG_4873) */
+  var PHOTO_TOP_GAP = 12;       /* v73: 들어올 때 아이콘 줄(🔍 📅 +) 아래 위 여백.
+                                   머리줄이 76 → 96px 로 «한 칸» 내려온 만큼 32 → 12px 로 맞춰
+                                   사진이 시작하는 자리는 v72 그대로 (96 + 12 = 108) */
   var PHOTO_FIT_MAX = 3;        /* v68: 한 화면에 보이는 날짜 수 — 최근 3일 */
   /* v68: 들어올 때 잠깐 숨겨 둔 «이전 날짜 블록»을 스크롤을 시작하면 그대로 드러내기.
      (자리·높이는 그대로라 스크롤이 튀지 않고, 위 여백이 사라지며 지난 날짜가 이어집니다) */
@@ -5916,7 +5917,8 @@
          그래서 들어올 때 위쪽 자리에 잘린 사진 조각이 1px도 비치지 않고 흰 여백만 보여요.
        · 스크롤을 시작하면 그 이전 날짜들이 그대로 드러납니다(자리가 그대로라 화면이 튀지 않음).
        v72: 다만 위 여백이 «아이콘 줄 아래 한 칸» 이상 내려와 화면이 비어 보인다는 요청(IMG_4873)에
-       따라, 위 여백은 PHOTO_TOP_GAP(32px)까지만 두고 남는 높이는 모두 아래로 보냅니다.
+       따라, 위 여백은 PHOTO_TOP_GAP 까지만 두고 남는 높이는 모두 아래로 보냅니다.
+       v73: 머리줄이 96px 로 내려온 만큼 PHOTO_TOP_GAP 은 12px — 사진 시작 자리는 v72 와 같습니다.
        위로 스크롤하면 이전 날짜가 드러나는 동작·숨김 처리는 그대로예요. */
     var side = Math.max(0, Math.floor((avail - sum) / 2));
     var topGap = Math.min(side, PHOTO_TOP_GAP);
@@ -6869,7 +6871,7 @@
       '<input type="hidden" name="who" value="' + ewho + '">' +
       /* 아래 버튼도 그대로 — 헤더의 검은 ✓ 와 같은 일을 합니다 */
       '<button class="btn-primary ev-save" type="submit" style="background:' + ep.main + ";color:" + ep.ink +
-      (ep.isLight ? ";box-shadow:inset 0 0 0 0.5px " + ep.line : "") + '">' + (edit ? "저장하기" : "추가하기") + "</button>" +
+      '">' + (edit ? "저장하기" : "추가하기") + "</button>" +
       "</form>";
   }
 
@@ -8260,22 +8262,21 @@
     var acc = ap ? ap.fill : "var(--btn)";
     var accInk = ap ? ap.ink : "var(--btn-text)";
     var accTxt = ap ? ap.text : "var(--accent)";
-    var ring = (ap && ap.light && !modeIsDark()) ? "rgba(0,0,0,.12)" : "";
-    var ringRule = ring ? ";box-shadow:inset 0 0 0 1px " + ring : "";
+    /* v73: 미리 보기 칩·버튼에도 겉 테두리를 두르지 않습니다(연한 색 포함) */
     var selTab = "diary";          /* 미리 보기에서 선택된 탭 — 칩(메모·버킷리스트)과 같은 노트 */
     var h = '<div class="tm-prev">' +
       '<div class="tm-prev-hd"><span>미리 보기</span></div>' +
       '<div class="tm-prev-body">';
     /* 카테고리 칩 — 선택된 「메모」는 포인트 색 원색으로 채움, 「버킷리스트」는 그대로 */
     h += '<div class="tp-chips"><span class="tp-chip on" style="background:' + acc + ";color:" + accInk +
-      (ring ? ";border-color:" + ring : "") + '">메모</span>' +
+      '">메모</span>' +
       '<span class="tp-chip">버킷리스트</span></div>';
     /* 새 리스트 카드 — 테두리 0px · 포인트 색 14% 바탕 + 읽히는 포인트 글씨/아이콘 */
     h += '<div class="tp-card" style="background:color-mix(in srgb, ' + acc +
       " 14%, var(--bg));color:" + accTxt + '">' +
       '<span class="tp-plus">' + IC.plus + "</span><span>새 리스트</span></div>";
     /* 주요 실행 버튼 — 추가하기 */
-    h += '<div class="tp-btn" style="background:' + acc + ";color:" + accInk + ringRule + '">' + IC.plus + "<span>추가하기</span></div>";
+    h += '<div class="tp-btn" style="background:' + acc + ";color:" + accInk + '">' + IC.plus + "<span>추가하기</span></div>";
     /* 하단 미니 탭바 — 선택된 탭 아이콘·글씨만 (흰 바탕에서 읽히는) 포인트 색 */
     h += '<div class="tp-tabs">';
     TM_TABS.forEach(function (t) {
