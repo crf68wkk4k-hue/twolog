@@ -3833,3 +3833,50 @@ html[data-mode="dark"] #sheet .prof-in.prof-bday{color-scheme:dark}
   font-variant-numeric:tabular-nums; letter-spacing:-.01em}
 #sheet .anniv-row .an-go{flex:0 0 auto; font-size:16px; line-height:1; color:var(--sub)}
 #sheet .anniv-empty{padding:24px 2px; font-size:13px; color:var(--sub)}
+
+/* ==========================================================================
+   v68 — 프로필 · 노트 · 일정 추가 · 사진첩 마무리
+   ========================================================================== */
+
+/* ---------- 1. 프로필: 상대 탭의 닉네임·사진 잠금 ---------- */
+#sheet .prof-field.locked .prof-in{color:var(--sub)}
+#sheet .prof-lock{position:absolute; right:14px; bottom:13px; display:flex; align-items:center;
+  color:var(--sub); pointer-events:none}
+#sheet .prof-avbtn.locked{cursor:default}
+#sheet .prof-cam.lock{pointer-events:none; color:var(--sub)}
+#sheet .prof-cam.lock svg{width:15px; height:15px}
+#sheet .prof-locknote{display:flex; align-items:center; justify-content:center; gap:5px;
+  margin:10px 0 0; font-size:12px; font-weight:400; color:var(--sub); letter-spacing:-.01em;
+  line-height:1.35; text-align:center}
+#sheet .prof-locknote svg{flex:0 0 auto}
+#sheet .prof-hint-old{margin-top:10px}
+
+/* ---------- 2. 노트: 카테고리 칩 줄을 화면 오른쪽 끝까지 ----------
+   오른쪽 바깥 여백을 0으로 두고 그 자리를 안쪽 여백(20px)으로 옮겨,
+   칩이 안쪽에서 잘리지 않고 끝까지 밀려 보이다가 마지막 칩까지 온전히 보입니다. */
+#s-diary .segs.note-segs{margin-left:20px; margin-right:0; padding-right:20px}
+
+/* 노트 카드 제목 가운데 정렬 (제목 색을 고른 카드도 같게) */
+#s-diary .ngrid .ncard .nc-hd{justify-content:center}
+#s-diary .ngrid .ncard .nc-hd .nc-t,
+#s-diary .ngrid .ncard .nc-hd.tint .nc-t{text-align:center; flex:1 1 auto; min-width:0}
+
+/* 「새 리스트」 카드 — 모양·크기는 그대로, 바탕은 포인트 색의 연한 톤 ·
+   ＋와 글씨는 진한 톤 (색은 app.js 가 카드마다 그 탭의 포인트 색으로 칠합니다) */
+#s-diary .ngrid .ncard.new{font-weight:600}
+#s-diary .ngrid .ncard.new:active{filter:brightness(.97); transform:none}
+
+/* ---------- 3. 일정 추가: 선택한 함께/소영/준영 칩 테두리를 캘린더 포인트 색으로 ---------- */
+.eform .wopt.active{border-color:var(--ev-acc, var(--accent)); color:var(--text);
+  background:color-mix(in srgb, var(--ev-acc, var(--accent)) 12%, var(--bg));
+  box-shadow:inset 0 0 0 1px var(--ev-acc, var(--accent))}
+html[data-mode="dark"] .eform .wopt.active{color:var(--text)}
+
+/* ---------- 4. 사진첩: 진입 시 위·아래 같은 높이의 흰 여백 (IMG_4857) ---------- */
+#s-photo .pbody{transition:none}
+/* v68: 사진 날짜 블록은 늘 실제 크기로 그려 둡니다 — 그리기를 미루면 들어올 때
+   목록 높이(스크롤 끝)가 어림값이라 위·아래 여백 위치가 어긋났어요 (사진첩은 날짜 수가 많아도 가벼움) */
+#s-photo .pdays .pday{content-visibility:visible; contain-intrinsic-size:auto var(--pday-h, 260px)}
+/* v68: 사진첩 진입 순간 «이전 날짜» 자리만 잡아 두고 잠깐 숨김 — 위쪽에 잘린 사진이 비치지 않게.
+   스크롤을 시작하면 그대로 드러나요(자리가 그대로라 화면이 튀지 않음). */
+#s-photo .pdays .pday.phide{visibility:hidden}

@@ -86,6 +86,11 @@ class Query {
     if (window.__STUB_FAIL_TABLE && this.kind === "select" && this.table === window.__STUB_FAIL_TABLE) {
       return err("network hiccup: " + this.table);
     }
+    /* v68 테스트: window.__STUB_FAIL_WRITE = true 면 «쓰기»(insert·upsert·update·delete)가 실패합니다
+       (저장이 조용히 실패할 때 화면이 알려 주는지 보려고) */
+    if (window.__STUB_FAIL_WRITE && this.kind !== "select") {
+      return err("write failed: " + this.table);
+    }
     const rows = this.table_rows();
     if (this.kind === "select") {
       const hit = rows.filter((r) => this.match(r));

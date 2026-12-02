@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v67";
+  var APP_VERSION = "v68";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -747,6 +747,26 @@
     var ok = function (v) { v = String(v || "").toUpperCase(); return /^#[0-9A-F]{6}$/.test(v) ? v : ""; };
     /* 탭별 색이 먼저, 없으면 예전 포인트 색(homeTitleBg) → 예전 이름 색 순서로 */
     return ok((t.tabAccents || {})[accentTabKey()]) || ok(t.homeTitleBg) || ok(t.name) || "";
+  }
+  /* v68: 그 탭의 포인트 색을 «화면 요소»에 바로 칠할 때 쓰는 값 한 벌.
+     · main : 앱에 실제로 칠해지는 톤 (라이트는 흰 바탕에서 또렷하게 진하게 · 다크는 밝게)
+     · ink  : main 바탕 위 글씨 — 밝으면 검정, 어두우면 흰색 (lumOf)
+     · soft : main 의 연한 톤 (새 리스트 카드 바탕 — rgba 14%)
+     · line : 아주 연한 포인트 색일 때 두르는 얇은 테두리 (rgba 45%)
+     색을 고르지 않았으면 앱 기본색(라이트 검정 · 다크 흰색)을 그대로 씁니다. */
+  function tabPaint(tab) {
+    var k = tab || accentTabKey();
+    var t = S.theme || {};
+    var ok = function (v) { v = String(v || "").toUpperCase(); return /^#[0-9A-F]{6}$/.test(v) ? v : ""; };
+    var raw = tabAccentOf(k) || ok(t.homeTitleBg) || ok(t.name) || "";
+    var base = raw || (modeIsDark() ? "#F2F2F2" : "#111111");
+    var main = raw ? (modeIsDark() ? brightenForDark(raw) : deepenForLight(raw)) : base;
+    var L = lumOf(raw || base);
+    return {
+      raw: raw, main: main, ink: inkOn(main),
+      soft: rgba(main, 0.14), line: rgba(main, 0.45),
+      isLight: L !== null && L > 0.55
+    };
   }
   function brightenForDark(hex) {
     var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
@@ -2568,8 +2588,13 @@
     if (isListSeg(k)) ensureListCards(listOfSeg(k));
     var h = '<div class="ngrid">';
     groupsOf(k).forEach(function (g) { h += noteCard(k, g); });
-    h += '<button type="button" class="ncard new" data-act="addGroup" data-tab="' + k + '">' +
-      '<span class="ap">' + IC.plus + '</span><span>새 리스트</span></button>';
+    /* v68: 「새 리스트」 카드 — 모양·크기는 그대로, 색만 노트 탭 포인트 색을 따라가요.
+       바탕은 그 색의 연한 톤(14%), ＋와 글씨는 진한 톤. 아주 연한 색이면 얇은 테두리. */
+    var np = tabPaint("diary");
+    h += '<button type="button" class="ncard new' + (np.isLight ? " lt" : "") + '" data-act="addGroup" data-tab="' + k +
+      '" style="background:' + np.soft + ";color:" + np.main +
+      (np.isLight ? ";box-shadow:inset 0 0 0 0.5px " + np.line : "") + '">' +
+      '<span class="ap" style="color:' + np.main + '">' + IC.plus + '</span><span>새 리스트</span></button>';
     h += "</div>";
     h += '<div style="height:18px"></div>';
     return h;
@@ -2801,7 +2826,12 @@
         '<button type="button" class="x nmemo-x" data-act="delListItem" data-list="' + l.id + '" data-id="' + it.id + '" aria-label="삭제">' + IC.x + "</button></article>";
     });
     h += "</div>";
-    h += '<button type="button" class="d41-new" data-act="openDiary" data-list="' + l.id + '">' +
+    h += '<button type="button" class="d41-new" data-act="openDiary" data-list="' + l.id + '" style="' + (function () {
+      /* v68: 검정 대신 노트 탭 포인트 색 — 글씨는 바탕 밝기에 따라, 아주 연한 색이면 얇은 테두리 */
+      var np = tabPaint("diary");
+      return "background:" + np.main + ";color:" + np.ink +
+        (np.isLight ? ";box-shadow:inset 0 0 0 0.5px " + np.line : "");
+    })() + '">' +
       '<span class="ap">' + IC.plus + '</span><span>새 다이어리</span></button>';
     h += "</div>";
     return h;
@@ -5570,10 +5600,14 @@
     h += '<div class="pbody"><div class="pdays">' + daysHtml + "</div></div>";
     $("#s-photo").innerHTML = h;
     /* v57: 한 화면에 «잘리지 않은 날짜»만 — v59: 촘촘한 26px 간격 그대로 */
-    photoSnap(true);
+    if (photoToBottom) { photoRevealed = false; photoHideOn = false; }   /* v68: 새로 들어올 때는 다시 «위 여백» 상태로 */
     photoFitDays();
-    if (photoToBottom || atBottom) photoListToBottom();
+    if (photoToBottom || atBottom) { photoListToBottom(); photoArmReveal(); }
+    else photoRevealOlder();
     photoToBottom = false;
+    /* v68: 들어올 때(위 여백 상태)는 날짜에 붙는 스크롤 멈춤을 잠깐 풀어 두어,
+       여백 자리에 그대로 서게 합니다. 스크롤을 시작해 이전 날짜가 드러나면 다시 켜요. */
+    photoSnap(!photoHideOn);
   }
 
   /* ======================================================================
@@ -5600,8 +5634,46 @@
      넣습니다. 들어올 때 위쪽(아이콘 줄 바로 아래)에 이전 날짜 사진이 1px도 걸치지 않고,
      아래에도 흰 여백이 남습니다(IMG_4849). */
   var PHOTO_DAY_GAP = 20;       /* v62: 날짜 블록 사이 — 20px */
-  var PHOTO_BODY_PAD = 10;      /* styles.css 의 #s-photo .pbody 아래 여백 기본값 */
-  var PHOTO_BOTTOM_MIN = 18;    /* v65: 목록 끝 최소 여백 (+ 스크롤 영역 아래 10px = 28px) */
+  var PHOTO_SIDE_MIN = 12;      /* v68: 위·아래 흰 여백을 남기는 최소 높이 */
+  var PHOTO_FIT_MAX = 3;        /* v68: 한 화면에 보이는 날짜 수 — 최근 3일 */
+  /* v68: 들어올 때 잠깐 숨겨 둔 «이전 날짜 블록»을 스크롤을 시작하면 그대로 드러내기.
+     (자리·높이는 그대로라 스크롤이 튀지 않고, 위 여백이 사라지며 지난 날짜가 이어집니다) */
+  var photoHideOn = false;
+  var photoRevealed = false;    /* v68: 이번에 사진첩을 연 뒤 «스크롤해서 이전 날짜를 꺼냈는지» */
+  var photoArmTimer = 0;
+  function photoRevealOlder() {
+    var sec = document.getElementById("s-photo");
+    if (!sec) return;
+    [].slice.call(sec.querySelectorAll(".pday.phide")).forEach(function (d) { d.classList.remove("phide"); });
+    [].slice.call(sec.querySelectorAll(".pday.penter")).forEach(function (d) {
+      d.classList.remove("penter"); d.style.scrollMarginTop = "";
+    });
+    photoHideOn = false;
+    photoRevealed = true;
+    setTimeout(function () { if (!photoHideOn) photoSnap(true); }, 60);
+  }
+  function photoArmReveal() {
+    var scr = document.getElementById("screens");
+    clearTimeout(photoArmTimer);
+    if (!scr || !photoHideOn) return;
+    photoArmTimer = setTimeout(function () {
+      if (!photoHideOn) return;
+      var base = scr.scrollTop;
+      var onScroll = function () {
+        if (!photoHideOn) return;
+        /* v68: «위로» 올렸을 때만(스크롤 값이 줄었을 때) 이전 날짜를 꺼냅니다 —
+           그리는 도중 생기는 미세한 스크롤 변화로는 풀리지 않게 */
+        if (base - scr.scrollTop < 12) return;
+        scr.removeEventListener("scroll", onScroll);
+        clearTimeout(photoArmTimer);
+        photoRevealOlder();
+      };
+      scr.addEventListener("scroll", onScroll, { passive: true });
+      photoArmTimer = setTimeout(function () {
+        if (scr) scr.removeEventListener("scroll", onScroll);
+      }, 8000);
+    }, 900);
+  }
   var PHOTO_MEASURE_N = 14;     /* v65: 높이를 재려고 잠깐 다 그려 보는 날짜 수(아래부터) */
   function photoFitDays() {
     var scr = document.getElementById("screens");
@@ -5616,10 +5688,14 @@
     /* 다른 탭에서 그린 경우(화면이 아직 안 보임)에는 잴 수 없으니 건너뜁니다 */
     var hdrH = Math.round(hdr.getBoundingClientRect().height);
     if (!hdrH) return;
-    var csB = getComputedStyle(body), csS = getComputedStyle(scr);
-    var ptop = px(csB.paddingTop), pbot = px(csS.paddingBottom);
-    /* 아이콘 줄 아래 ~ 화면 아래(스크롤 영역 아래 여백 위) 사이에 쓸 수 있는 높이 */
-    var avail = Math.round(scr.clientHeight - hdrH - ptop - pbot);
+    /* v68: 지난번에 넣어 둔 여백을 먼저 걷어 내고 잽니다 — 값이 쌓이지 않게 */
+    body.style.paddingTop = "0px";
+    body.style.paddingBottom = "0px";
+    days.forEach(function (d) { if (d.style.marginTop) d.style.marginTop = ""; });
+    var csS = getComputedStyle(scr);
+    var pbot = px(csS.paddingBottom);
+    /* 아이콘 줄 아래 ~ 화면 아래 사이에 쓸 수 있는 높이 */
+    var avail = Math.round(scr.clientHeight - hdrH);
     /* v65: content-visibility:auto 로 그리기를 미뤄 둔 날짜는 높이가 «예상값»(--pday-h,
        처음엔 260px)이라 그대로 재면 어긋납니다. 아래쪽 날짜 몇 개만 잠깐 실제로 그려
        높이를 재고 바로 되돌립니다(같은 작업 안이라 화면에는 안 보여요). */
@@ -5633,29 +5709,59 @@
     forced.forEach(function (d) { d.classList.remove("pfit-on"); });
     var blockH = heights[heights.length - 1] || 0;
     var gap = PHOTO_DAY_GAP;
-    /* 맨 아래(가장 최근) 날짜부터 역순으로 더해 «온전히 들어가는 날짜 수» */
+    /* 맨 아래(가장 최근) 날짜부터 역순으로 더해 «온전히 들어가는 날짜 수». */
     var fit = 0, sum = 0;
     for (var i = heights.length - 1; i >= 0; i--) {
       var h = heights[i] || blockH;
       var add = h + (fit ? gap : 0);
-      /* 첫 날짜는 어떻게든 보이게, 그다음부터는 아래 여백까지 남기는 날짜만 */
-      if (fit && sum + add + PHOTO_BOTTOM_MIN > avail) break;
-      if (!fit && add > avail) { sum = add; fit = 1; break; }
+      /* 첫 날짜는 어떻게든 보이게, 그다음부터는 위·아래 여백까지 남기는 날짜만 */
+      if (fit && sum + add + PHOTO_SIDE_MIN * 2 > avail) break;
       sum += add; fit++;
+      if (sum + PHOTO_SIDE_MIN * 2 > avail) break;
     }
     if (!fit) { fit = 1; sum = blockH; }
-    var padB = Math.round(avail - sum);
-    /* 날짜가 화면에 다 들어가면(예전처럼) 목록을 세로 가운데에 모아 둡니다 —
-       아래 여백을 채워 버리면 위가 붙어 보이니까요. 넘칠 때만 남는 높이를 끝 여백으로 */
-    if (fit >= days.length || !(padB >= PHOTO_BOTTOM_MIN)) padB = PHOTO_BODY_PAD;
+    /* v68: 한 화면에 «최근 3일»이 통상 — 다 들어가는 범위 안에서 3일까지만(IMG_4857) */
+    if (fit > PHOTO_FIT_MAX) {
+      sum = 0;
+      for (var i2 = heights.length - PHOTO_FIT_MAX; i2 < heights.length; i2++) {
+        sum += (heights[i2] || blockH) + (i2 > heights.length - PHOTO_FIT_MAX ? gap : 0);
+      }
+      fit = PHOTO_FIT_MAX;
+    }
+    /* v68: 남는 높이를 위·아래 «똑같이» 나누어 들어올 때 위아래 대칭인 흰 여백으로 (IMG_4857).
+       · 보이는 날짜(최근 3일) 위의 «이전 날짜들»은 자리만 잡아 두고 잠깐 숨깁니다(visibility).
+         그래서 들어올 때 위쪽 자리에 잘린 사진 조각이 1px도 비치지 않고 흰 여백만 보여요.
+       · 스크롤을 시작하면 그 이전 날짜들이 그대로 드러납니다(자리가 그대로라 화면이 튀지 않음). */
+    var side = Math.max(0, Math.floor((avail - sum) / 2));
     pdays.style.setProperty("--pday-gap", gap + "px");
-    body.style.paddingBottom = padB + "px";
+    pdays.style.marginTop = "0px";
+    pdays.style.marginBottom = "0px";
+    days.forEach(function (d) { d.style.scrollMarginTop = ""; d.classList.remove("phide", "penter"); });
+    if (fit < days.length) {
+      /* 긴 목록 — 위 여백은 «이전 날짜들이 있던 자리»로 만듭니다(숨김).
+         한 번 스크롤해 꺼낸 뒤(photoRevealed)에는 화면 크기가 바뀌어 다시 재도 숨기지 않아요. */
+      if (!photoRevealed) {
+        for (var h2 = 0; h2 < days.length - fit; h2++) days[h2].classList.add("phide");
+        /* 스크롤이 날짜 머리에 멈출 때(scroll-snap)도 들어올 때 자리(흰 여백 아래)에 머물게 */
+        days[days.length - fit].classList.add("penter");
+        days[days.length - fit].style.scrollMarginTop = side + "px";
+        photoHideOn = true;
+      }
+      body.style.paddingTop = "0px";
+      body.style.paddingBottom = Math.max(0, side - pbot) + "px";
+    } else {
+      /* 목록이 화면에 다 들어가면 지금까지처럼 세로 가운데 — 위·아래 같은 여백 */
+      body.style.paddingTop = side + "px";
+      body.style.paddingBottom = Math.max(0, side - pbot) + "px";
+      photoHideOn = false;
+    }
     /* 화면 밖 날짜 블록의 «자리 잡아 두기» 높이도 실제 높이로 — 스크롤이 튀지 않게 */
     if (blockH > 0) pdays.style.setProperty("--pday-h", blockH + "px");
     /* 날짜 머리에 스크롤이 멈출 때도 아이콘 줄 아래 같은 자리(흰 여백 아래)로 */
     scr.style.scrollPaddingTop = hdrH + "px";
-    /* 확인용 — 지금 화면에 온전히 들어가는 날짜 수 */
+    /* 확인용 — 지금 화면에 온전히 들어가는 날짜 수와 그 위·아래 여백 */
     sec.setAttribute("data-pfit", String(fit));
+    sec.setAttribute("data-pgap", String(side));
   }
   /* v39: 사진 목록의 맨 아래(가장 최근 날짜)로 — 목록이 짧으면 스크롤이 없어 그대로예요
      v41: 사진은 화면에 그려진 뒤 높이가 한 번 더 잡혀요. 그래서 바로 · 다음 프레임 ·
@@ -5665,7 +5771,9 @@
     if (!scr) return;
     var jump = function () {
       if (photoDayView || (S.ui && S.ui.photoCal)) return;
-      if (!document.querySelector("#s-photo .pbody")) return;
+      var sec = document.getElementById("s-photo");
+      if (!sec || !sec.querySelector(".pbody")) return;
+      /* v68: 들어올 때는 가장 최근 날짜가 맨 아래 — 그 위·아래 여백은 photoFitDays 가 맞춥니다 */
       scr.scrollTop = scr.scrollHeight;
     };
     jump();
@@ -6550,11 +6658,14 @@
         '" style="background:' + p.c + '" aria-label="' + p.n + " " + p.c + '"></button>';
     });
     var saveWord = edit ? "저장" : "추가";
+    /* v68: 일정 추가·수정 화면의 색 — 「추가하기/저장하기」 버튼과 선택한 함께·소영·준영 칩의
+       테두리를 «캘린더 탭»의 포인트 색으로. 홈에서 열어도 늘 캘린더 색을 씁니다. */
+    var ep = tabPaint("cal");
     return '<div class="sheet-hd ev-hd">' +
       "<h2>일정 " + saveWord + "</h2>" +
       '<button type="button" class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button>" +
       "</div>" +
-      '<form class="form eform" id="sheetForm">' +
+      '<form class="form eform" id="sheetForm" style="--ev-acc:' + ep.main + '">' +
       '<input type="hidden" name="color" value="' + ecol + '">' +
       '<input type="hidden" name="evId" value="' + (edit ? esc(ev.id) : "") + '">' +
       '<div class="f"><label>제목</label><input class="field ev-title" name="title" value="' + (edit ? esc(ev.title) : "") + '" placeholder="예) 성수 데이트" required autocomplete="off"></div>' +
@@ -6566,7 +6677,8 @@
       '<div class="wsel" data-group="who" aria-label="누구와">' + wopts + "</div>" +
       '<input type="hidden" name="who" value="' + ewho + '">' +
       /* 아래 버튼도 그대로 — 헤더의 검은 ✓ 와 같은 일을 합니다 */
-      '<button class="btn-primary" type="submit">' + (edit ? "저장하기" : "추가하기") + "</button>" +
+      '<button class="btn-primary ev-save" type="submit" style="background:' + ep.main + ";color:" + ep.ink +
+      (ep.isLight ? ";box-shadow:inset 0 0 0 0.5px " + ep.line : "") + '">' + (edit ? "저장하기" : "추가하기") + "</button>" +
       "</form>";
   }
 
@@ -7620,10 +7732,17 @@
      · 상단에 소영 · 준영 알약 탭 (32px)
      · 가운데 96px 동그라미 사진 + 오른쪽 아래 32px 카메라 버튼 (✕·＋ 배지는 없앰)
      · 닉네임 · 생일은 회색 둥근 칸(밑줄 없음), 생일은 달력 아이콘 + 날짜 고르기
-     · 아래 「저장하기」는 늘 보이게 (상대 프로필에서는 숨김) */
+     v68: 생일은 두 사람 모두 서로 고칠 수 있고, 닉네임·사진은 본인만 (상대 탭은 잠금).
+     아래 「저장하기」는 두 탭 모두 늘 보이게 — 상대 생일도 여기서 저장해요. */
   function profCamIcon() {
     return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M4 8.4h3.2L9 5.6h6l1.8 2.8H20v10.6H4z"/><circle cx="12" cy="13.4" r="3.4"/></svg>';
+  }
+  /* v68: 상대 탭의 자물쇠 — 사진·닉네임은 그 사람 폰에서만 바꿀 수 있어요 */
+  function profLockIcon(sz) {
+    var s = sz || 14;
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="5" y="10.6" width="14" height="9.4" rx="2"/><path d="M8.4 10.6V8a3.6 3.6 0 0 1 7.2 0v2.6"/></svg>';
   }
   function profCalIcon() {
     return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -7635,8 +7754,10 @@
     var youNm = String(S.couple.you || "");
     var nm = isMe ? meNm : youNm;
     var pic = avPic(who);
-    /* v62: 상대 프로필은 보기만 — 사진·닉네임·생일 모두 이 폰에서 고칠 수 없어요 */
+    /* v68: 사진·닉네임은 본인만 — 상대 탭에서는 잠그고, 생일은 두 사람 다 고칠 수 있어요 */
     var canPic = isMe && canEditAvatar(who);
+    var canName = isMe;
+    var locked = !canPic || !canName;
     var h = '<div class="sheet-hd prof-hd"><h2>프로필</h2>' +
       '<button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
     /* 소영 · 준영 — 작은 알약 탭 (선택된 쪽만 --btn) */
@@ -7647,38 +7768,49 @@
       ' role="tab" aria-selected="' + (!isMe ? "true" : "false") + '">' + esc(youNm) + "</button></div>";
 
     h += '<form class="prof-form" id="personForm" data-who="' + who + '">';
-    /* 아바타 — 96px 동그라미 + 오른쪽 아래 카메라 단추 */
+    /* 아바타 — 96px 동그라미 + 오른쪽 아래 카메라 단추 (상대 탭은 자물쇠) */
     h += '<div class="prof-avatar">' +
       '<button type="button" class="prof-avbtn' + (canPic ? "" : " locked") + '"' +
       (canPic ? ' data-act="pickPic" data-who="' + who + '"' : "") +
-      ' aria-label="' + esc(nm) + ' 프로필 사진 바꾸기">' +
+      ' aria-label="' + esc(nm) + (canPic ? " 프로필 사진 바꾸기" : " 프로필 사진 (상대 폰에서만 바꿀 수 있어요)") + '">' +
       (pic
         ? '<img class="prof-av-img" src="' + esc(pic) + '" alt="">'
         : '<span class="prof-initial">' + esc(String(nm || "?").slice(0, 1)) + "</span>") +
       "</button>" +
       (canPic
         ? '<button type="button" class="prof-cam" data-act="pickPic" data-who="' + who + '" aria-label="프로필 사진 바꾸기">' + profCamIcon() + "</button>"
-        : "") +
+        : '<span class="prof-cam lock" aria-hidden="true">' + profLockIcon(15) + "</span>") +
       "</div>";
     if (canPic && pic) {
       h += '<button type="button" class="prof-photo-del" data-act="clearPic" data-who="' + who + '">사진 삭제</button>';
     }
 
-    /* 닉네임 */
-    h += '<label class="prof-field"><span class="prof-lb">닉네임</span>' +
+    /* 닉네임 — 본인 탭에서만 고칠 수 있어요 (상대 탭은 잠금 · 회색 · 자물쇠) */
+    h += '<label class="prof-field' + (canName ? "" : " locked") + '"><span class="prof-lb">닉네임</span>' +
       '<input class="prof-in" id="personName" name="name" value="' + esc(nm) + '" placeholder="닉네임" required' +
-      ' autocomplete="off"' + (canPic ? "" : " readonly") + "></label>";
-    /* 생일 — 오른쪽 달력 아이콘, 누르면 날짜 고르기 */
+      ' autocomplete="off"' + (canName ? "" : " readonly") + ">" +
+      (canName ? "" : '<span class="prof-lock" aria-hidden="true">' + profLockIcon(15) + "</span>") +
+      "</label>";
+    if (locked) {
+      h += '<p class="prof-locknote">' + profLockIcon(12) + '<span>' + esc(nm) + " 폰에서만 사진·닉네임을 바꿀 수 있어요</span></p>";
+    }
+    /* 생일 — 오른쪽 달력 아이콘, 누르면 날짜 고르기. 두 사람 모두 고칠 수 있어요 */
     var bv = prBdayValue(who);
+    var bvRaw = String((S.couple.birthdays || {})[who] || "").trim();
+    var bvP = parseBirthday(bvRaw);
     h += '<label class="prof-field prof-field-bday">' +
       '<span class="prof-lb">생일</span>' +
       '<input class="prof-in prof-bday" id="personBday" type="date" name="bday" min="1900-01-01" max="' + today +
-      '" value="' + esc(bv) + '" aria-label="생일"' + (canPic ? "" : " readonly") + ">" +
+      '" value="' + esc(bv) + '" aria-label="생일">' +
       '<span class="prof-cal" aria-hidden="true">' + profCalIcon() + "</span></label>";
+    /* v68: 연도 없이 저장된 예전 값(«6월 26일»)은 날짜칸에 안 보여 «지워진 것»처럼 보였어요 —
+       지금 저장된 생일을 한 줄로 알려 주고, 저장할 때도 그 값을 지우지 않습니다. */
+    if (!bv && bvP) {
+      h += '<p class="prof-hint prof-hint-old">지금은 ' + bvP.m + "월 " + bvP.d + "일로 저장돼 있어요. 연도를 고르면 그대로 남아요.</p>";
+    }
     h += '<p class="prof-hint">홈 D-day에는 월·일만 보여요.</p>';
-    if (!isMe) h += '<p class="prof-note">상대 폰에서만 수정 가능</p>';
     h += '<div class="prof-foot">' +
-      (isMe ? '<button class="btn-primary prof-save" type="submit">저장하기</button>' : "") + "</div>";
+      '<button class="btn-primary prof-save" type="submit">저장하기</button>' + "</div>";
     h += "</form>";
     return h;
   }
@@ -10375,18 +10507,31 @@
       var pfName = String(pfFd.get("name") || "").trim();
       if (!pfName) { toast("이름을 적어 주세요"); return; }
       var beforeDef = defaultPhrase();
-      if (pfWho === "me") S.couple.me = pfName; else S.couple.you = pfName;
+      /* v68: 닉네임은 본인 탭에서만 — 상대 탭은 잠겨 있어 이름을 건드리지 않아요 */
+      if (pfWho === "me") S.couple.me = pfName;
       /* 문구를 기본값 그대로 두고 있었다면 새 이름에 맞춰 같이 바꿔 줍니다 */
       if (S.couple.phrase === beforeDef) S.couple.phrase = defaultPhrase();
-      /* v42: 생일도 프로필에서 — 빈 값이면 지워요 */
+      /* v42: 생일도 프로필에서 — 두 사람 다 서로 고칠 수 있어요(v68).
+         v68: 연도 없이 저장된 예전 값(«6월 26일»)은 날짜칸이 비어 보이는데, 그대로 저장하면
+         빈 값으로 덮여 생일이 «조용히» 지워졌어요. 날짜를 새로 고르지 않았으면 예전 값을 지킵니다. */
       if (pfFd.has("bday")) {
         S.couple.birthdays = S.couple.birthdays || {};
-        S.couple.birthdays[pfWho] = String(pfFd.get("bday") || "").trim();
+        var pfBv = String(pfFd.get("bday") || "").trim();
+        var pfOld = String(S.couple.birthdays[pfWho] || "").trim();
+        var pfOldP = parseBirthday(pfOld);
+        if (!pfBv && pfOldP && !pfOldP.y) pfBv = pfOld;
+        S.couple.birthdays[pfWho] = pfBv;
       }
       save(); renderAll();
       if (personBack) { personBack = false; openDdaySheet(); }
       else closeSheet();
       toast("저장했어요");
+      /* v68: 서버에 못 올라갔으면 «저장했어요»만 띄우고 끝내지 않아요 — 실패를 알려 줍니다. */
+      if (Store && Store.mode === "remote" && Store.flush && !demoBoot()) {
+        Store.flush().then(function (ok) {
+          if (!ok) toast("저장하지 못했어요. 연결을 확인하고 다시 저장해 주세요");
+        }).catch(function () { toast("저장하지 못했어요. 연결을 확인하고 다시 저장해 주세요"); });
+      }
       return;
     }
 
