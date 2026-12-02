@@ -158,7 +158,7 @@ with sync_playwright() as p:
 
     page.locator("#tabbar .tab").nth(0).click()
     page.wait_for_timeout(250)
-    page.locator("#s-home .home-profile").click()   # v61: 설정은 홈 오른쪽 위 프로필
+    page.locator("#s-home .home-gear").click()   # v62: 설정은 홈 오른쪽 위 톱니
     page.wait_for_timeout(350)
     page.locator('#s-set [data-act="linkSheet"]').first.click()
     page.wait_for_timeout(300)

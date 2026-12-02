@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v61";
+  var APP_VERSION = "v62";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -266,6 +266,19 @@
   ["me", "you", "both"].forEach(function (k) {
     if (!S.couple.sched[k]) S.couple.sched[k] = SCHED_DEFAULT[k];
   });
+  /* v62: 프로필 컬러 고르기를 없앴어요 — 저장된 컬러 값은 지우지 않고,
+     일정 색을 달리 고른 적이 없는 사람이면 그 색을 일정 색 초기값으로 옮깁니다. */
+  if (!S.mig.profColor) {
+    ["me", "you"].forEach(function (w) {
+      var pc = String(((S.couple.colors || {})[w]) || "").toUpperCase();
+      var sc = String(((S.couple.sched || {})[w]) || "").toUpperCase();
+      var def = String(SCHED_DEFAULT[w]).toUpperCase();
+      if (/^#[0-9A-F]{6}$/.test(pc) && sc === def && pc !== def) S.couple.sched[w] = pc;
+    });
+    S.mig.profColor = 1;
+  }
+  /* v62: 기념일 시트에서 더한 기념일 */
+  if (!Array.isArray(S.anniv)) S.anniv = [];
   if (!S.link || typeof S.link !== "object") S.link = { code: "371502", connected: true, partnerCode: "" };
   if (!/^\d{6}$/.test(String(S.link.code || ""))) S.link.code = "371502";
   if (!("connected" in S.link)) S.link.connected = true;
@@ -746,6 +759,23 @@
     var h2 = function (n) { return ("0" + n.toString(16)).slice(-2); };
     return ("#" + h2(r) + h2(g) + h2(b)).toUpperCase();
   }
+  /* v62: 활성 탭·포인트 글자가 흰 바탕에서 4.5:1 이상으로 또렷하도록 —
+     고른 색이 너무 밝으면 흰 바탕과의 명도비가 4.5 가 될 때까지 조금씩 진하게 내려요. */
+  function deepenForLight(hex) {
+    var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    var lum = function (x, y, z) {
+      var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(x) + 0.7152 * f(y) + 0.0722 * f(z);
+    };
+    /* 흰 바탕(#FFFFFF) 대비 4.5:1 → L <= 1.05/4.5 - 0.05 */
+    var i = 0;
+    while (lum(r, g, b) > (1.05 / 4.5 - 0.05) && i < 16) {
+      r = Math.round(r * .86); g = Math.round(g * .86); b = Math.round(b * .86);
+      i += 1;
+    }
+    var h2 = function (n) { return ("0" + n.toString(16)).slice(-2); };
+    return ("#" + h2(r) + h2(g) + h2(b)).toUpperCase();
+  }
   function applyTheme() {
     var root = document.documentElement, t = S.theme || {};
     var dark = modeIsDark();
@@ -758,7 +788,7 @@
     root.style.setProperty("--font", fontOf((S.theme || {}).font).s);
     /* 포인트 색 하나만 — 활성 탭 · 토글 ON · 포커스가 모두 이 색 */
     var ac = accentPick();
-    if (ac) root.style.setProperty("--accent", dark ? brightenForDark(ac) : ac);
+    if (ac) root.style.setProperty("--accent", dark ? brightenForDark(ac) : deepenForLight(ac));
     else root.style.removeProperty("--accent");
     /* 예전 테마 이름(--nm · --log)은 포인트 색으로 합쳤어요 */
     ["--nm", "--nm-soft", "--nm-line", "--nm-dot", "--log", "--log-soft", "--log-line", "--log-sw",
@@ -884,6 +914,8 @@
       font: fontOf(t.font).k,
       sched: { me: ltHex(sc.me), you: ltHex(sc.you), both: ltHex(sc.both) },
       colors: { me: ltHex(cc.me), you: ltHex(cc.you) },
+      /* v62: 프로필 컬러 → 일정 색 이전을 이미 했는지 (한 번만) */
+      profColor: (LT && LT.profColor) ? 1 : 0,
       /* v58: 홈 위젯 — 무엇을 어떤 순서로 보여 줄지도 이 폰에만 저장합니다 */
       homeWidgets: hwNorm(t.homeWidgets)
     };
@@ -932,6 +964,22 @@
     });
     /* v58: 홈 위젯 선택·순서 — 이 폰에 저장된 값이 있으면 그것으로, 없으면 지금 값 그대로 */
     S.theme.homeWidgets = LT.homeWidgets ? hwNorm(LT.homeWidgets) : hwNorm(S.theme.homeWidgets);
+    /* v62: 프로필 컬러 고르기를 없앴어요 — 이 폰에 저장된 컬러 값은 지우지 않고,
+       일정 색을 달리 고른 적이 없는 사람이면 그 색을 일정 색 초기값으로 옮겨 둡니다. */
+    if (!LT.profColor) {
+      ["me", "you"].forEach(function (w) {
+        var pc = ltHex((LT.colors || {})[w]);
+        var sc = ltHex((LT.sched || {})[w]);
+        var def = String(SCHED_DEFAULT[w]).toUpperCase();
+        if (pc && pc !== def && (!sc || sc === def)) {
+          S.couple.sched[w] = pc;
+          LT.sched = LT.sched || {};
+          LT.sched[w] = pc;
+        }
+      });
+      LT.profColor = 1;
+      localThemeWrite(LT);
+    }
   }
   /* 모드·색·폰트를 바꿀 때마다 이 폰의 테마도 함께 적어 둡니다 (save 가 불러 줍니다) */
   function captureLocalTheme() {
@@ -1325,8 +1373,10 @@
     return homeCard("expense", "이번 달 지출", expMonthTxt(ym), body);
   }
   function renderHome() {
+    /* v62: 오른쪽 위 — 톱니(설정) + 내 프사(프로필 시트) */
     var html = '<div class="home-top">' +
-      '<button type="button" class="home-profile" data-act="goSet" aria-label="설정" title="설정">' +
+      '<button type="button" class="home-gear" data-act="goSet" aria-label="설정" title="설정">' + IC.gear + "</button>" +
+      '<button type="button" class="home-profile" data-act="personSheet" data-who="me" aria-label="내 프로필" title="내 프로필">' +
       avSpan("me", "hp-av") + "</button></div>";
     html += homeDdayCard() + homeSchedCard() + homeTodoCard() + homeExpenseCard();
     html += '<div style="height:20px"></div>';
@@ -1571,7 +1621,21 @@
     var y = Number(cur.slice(0, 4)), m = Number(cur.slice(5, 7)) - 1 + (step > 0 ? 1 : -1);
     var nd = new Date(y, m, 1);
     S.ui.calMonth = nd.getFullYear() + "-" + pad(nd.getMonth() + 1);
+    /* v62: 달을 넘기면 고른 날도 그 달로 — 오늘이 있는 달이면 오늘, 아니면 1일.
+       (아래 「2026년 N월 D일」 머리가 보고 있는 달과 늘 같아요) */
+    calSelSync(nd.getFullYear(), nd.getMonth());
     save(); renderCal();
+  }
+
+  /* v62: 고른 날은 늘 «지금 보고 있는 달» 안에 있게 맞춥니다.
+     그 달에 이미 고른 날이 있으면 그대로, 없으면 오늘(그 달이면) 또는 1일. */
+  function calSelSync(y, m) {
+    var ym = y + "-" + pad(m + 1);
+    var sel = String((S && S.ui && S.ui.selDate) || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(sel) && sel.slice(0, 7) === ym) return sel;
+    sel = (today.slice(0, 7) === ym) ? today : ym + "-01";
+    if (S && S.ui) { S.ui.selDate = sel; save(); }
+    return sel;
   }
 
   function renderCal() {
@@ -1579,7 +1643,8 @@
     if (S.ui.calContinuous) { renderCalCont(); return; }
     var cur = calYmSafe(S.ui.calMonth);
     var y = Number(cur.slice(0, 4)), m = Number(cur.slice(5, 7)) - 1;
-    var sel = S.ui.selDate || today;
+    /* v62: 화면에 보이는 달과 아래 「고른 날」 머리가 어긋나지 않게 매번 맞춤 */
+    var sel = calSelSync(y, m);
 
     var html = "";
     /* v20: 「🗓️ 캘린더」 제목 줄을 지우고, 그 자리에 그 달(11월)을 제목과 같은 크기로 왼쪽에 —
@@ -1630,6 +1695,7 @@
     var secCal = $("#s-cal");
     if (secCal) secCal.classList.remove("cal-cont");
     calLockShell();
+    calFitBars();      /* v62: 짧은 일정 제목(4~5글자)이 잘리지 않게 칸 폭에 맞춤 */
   }
 
   /* =====================================================================
@@ -1644,6 +1710,38 @@
      · 보기 상태는 S.ui.calContinuous 하나 — 서버로 올라가는 기록은 건드리지 않아요.
      ===================================================================== */
   var CAL_CONT = { ym: "", top: 0 };     /* v54: 연속 보기의 「지금 그린 달 · 보던 자리」 */
+
+  /* v62: 일정 막대 글자색 — 막대 배경 명도에 따라 희/검 버는 글자로 가독성 확보 */
+  function textOnColor(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return "#FFFFFF";
+    var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    var L = 0.2126 * f(parseInt(h.slice(0, 2), 16)) + 0.7152 * f(parseInt(h.slice(2, 4), 16)) + 0.0722 * f(parseInt(h.slice(4, 6), 16));
+    return L > 0.19 ? "#111111" : "#FFFFFF";
+  }
+
+  /* v62: 한 칸짜리 일정 막대의 제목이 잘리면 «안쪽 글자만» 가로로 살짝 죽여서 끝까지 보이게.
+     많이 길면(기본의 6할 이하) 잴라 놔두고 기본 말줄임(…)으로 두어 옆 칸을 침범하지 않아요. */
+  function calFitBars() {
+    var items = document.querySelectorAll("#s-cal .ebar > i");
+    Array.prototype.forEach.call(items, function (it) {
+      var bar = it.parentElement;
+      it.style.transform = "";
+      it.style.display = "inline-block";
+      var cs = window.getComputedStyle(bar);
+      var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+      var avail = bar.clientWidth - padL - padR;
+      var need = it.getBoundingClientRect().width || it.offsetWidth;
+      if (!avail || !need || need <= avail + 0.5) { it.style.display = "inline"; return; }
+      var k = avail / need;
+      /* 너무 길면 이모양을 잃지 않게 기본 말줄임(…)으로 */
+      if (k < 0.62) { it.style.display = "inline"; return; }
+      it.style.transformOrigin = "left center";
+      it.style.transform = "scaleX(" + k.toFixed(3) + ")";
+    });
+  }
+
   function calYmSafe(v) {
     var s = String(v || "");
     return /^\d{4}-\d{2}$/.test(s) ? s : today.slice(0, 7);
@@ -1698,7 +1796,7 @@
        ROW_PAD = 마지막 줄 아래 여백입니다.
        v27: 한 칸에 일정이 여러 개면 막대 사이 빈틈 없이 딱 붙여 쌓습니다(LANE_H = 막대 16). */
     /* v28: 한 날에 보이는 일정 막대는 두 줄까지 — 세 개부터는 날짜 칸에 「+1」처럼 알려 줘요 */
-    var LANE_H = 16, TOP_H = 32, ROW_MIN = 68, ROW_PAD = 12, MAX_LANE = 2;
+    var LANE_H = 16, TOP_H = 38, ROW_MIN = 74, ROW_PAD = 12, MAX_LANE = 2;
     var html = '<div class="cal-grid">';
     for (var w = 0; w < cells.length / 7; w++) {
       var wk = cells.slice(w * 7, w * 7 + 7);
@@ -1772,10 +1870,11 @@
           /* v32: 달력 칸 일정 막대 글씨는 배경 밝기와 상관없이 늘 흰색(#FFFFFF)으로 통일
              v44: 여러 주에 걸친 일정은 제목을 첫 주에만 — 이어지는 주의 막대는 빈 막대로
              (예전엔 아래 주 줄까지 내려가면 제목이 또 쓰여졌어요) */
+          var multi = (b.eCol > b.sCol) || b.openL || b.openR;
           html += '<span class="ebar' + (b.openL ? " openl" : "") + (b.openR ? " openr" : "") + mid +
             '" style="left:calc(' + left + "% + 1.5px); width:calc(" + width + "% - 3px); top:" + top + "px; background:" + edge +
-            "; color:#FFFFFF" + (b.openL ? ' aria-label="' + esc(b.e.title) + ' 일정 이어짐"' : "") +
-            '">' + (b.openL ? "" : esc(b.e.title)) + "</span>";
+            "; color:" + textOnColor(edge) + (b.openL ? ' aria-label="' + esc(b.e.title) + ' 일정 이어짐"' : "") +
+            '">' + (b.openL ? "" : (multi ? esc(b.e.title) : "<i>" + esc(b.e.title) + "</i>")) + "</span>";
         });
         html += "</div>";
       }
@@ -1841,8 +1940,11 @@
   function renderCalCont() {
     var cur = calYmSafe(S.ui.calMonth);
     var y = Number(cur.slice(0, 4)), m = Number(cur.slice(5, 7)) - 1;
-    var sel = S.ui.selDate || today;
     var months = calContMonths(cur);
+    /* v62: 연속 보기의 「고른 날」도 보이는 달 범위 안에 있게 — 아니면 오늘로 */
+    var sel = String(S.ui.selDate || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sel) || sel.slice(0, 7) < months[0] ||
+        sel.slice(0, 7) > months[months.length - 1]) { sel = today; S.ui.selDate = sel; }
     var html = calTopHtml(y, m, true);
     html += '<div class="cal-scroll-wrap" id="calScrollWrap">';
     /* v39 사진 달력처럼 요일 줄은 스크롤 위에 붙여 둡니다 */
@@ -1862,6 +1964,7 @@
     sec.classList.add("cal-cont");
     calLockShell();
     calContBind(cur);
+    calFitBars();      /* v62: 짧은 일정 제목이 잘리지 않게 */
   }
 
   /* 연속 보기에서는 바깥(#screens)이 아니라 스크롤 영역이 스크롤되도록 잠가 둡니다 */
@@ -2022,8 +2125,9 @@
       if (k.indexOf("list:") === 0) {
         var l = findList(k.slice(5));
         if (!l) return;
+        /* v62: 칩 안의 장식 이모지는 걷어냈어요 — 이름만 (카테고리 데이터는 그대로) */
         html += '<button class="lchip' + (seg === k ? " active" : "") + '" data-act="seg" data-seg="' + esc(k) + '" aria-label="' + esc(listLabel(l)) + '">' +
-          (l.emoji ? '<span class="le">' + esc(l.emoji) + "</span>" : "") + "<span>" + esc(l.title) + "</span></button>";
+          "<span>" + esc(l.title) + "</span></button>";
       } else {
         html += segBtn(seg, k, noteLabel(k));
       }
@@ -2205,12 +2309,11 @@
     var items = itemsOf(k).filter(function (x) { return x.gid === g.id; }).sort(byDone);
     /* v17: 「주제」 줄을 없애고 카드는 제목부터 — 제목 아래로 To-do 미리보기 */
     var gTitle = groupTitleOf(k, g);
-    var tBg = String(g.titleBg || "").toUpperCase();
     var h = '<div class="ncard" role="button" tabindex="0" data-act="openGroup" data-tab="' + k + '" data-gid="' + g.id +
       '" aria-label="' + esc(gTitle) + ' 목록 열기">';
-    /* v21: 카드 위쪽은 색이 꽉 차는 제목 띠 — 고른 색이 없으면 은은한 기본 회색 띠
-       v38: 띠 색과 상관없이 제목은 늘 검정 글씨 */
-    h += '<div class="nc-hd' + (tBg ? " tint" : "") + '"' + (tBg ? ' style="background:' + tBg + '"' : "") + ">" +
+    /* v62: 카드 머리의 파스텔 띠는 걷어냈어요 — 제목 13px/600 아래 얇은 0.5px 구분선만
+       (고른 제목 색 값은 지우지 않고 그대로 두되 화면에는 쓰지 않습니다) */
+    h += '<div class="nc-hd">' +
       '<div class="nc-t">' + esc(gTitle) + "</div></div>";
     if (items.length) {
       /* v42: 미리보기는 5개까지 — 넘치면 카드 아래에 「+N개 더」 */
@@ -2753,7 +2856,7 @@
       ' style="left:' + (t.x * 100).toFixed(2) + "%; max-width:" + d41TxMax(t.x) +
       "; top:" + Math.round(t.y * W) + "px; font-size:" + t.size + "px;" +
       (t.color ? "color:" + t.color + ";" : "") +
-      (t.bold ? "font-weight:700;" : "") +
+      (t.bold ? "font-weight:600;" : "") +
       (deco ? "text-decoration:" + deco + ";" : "") +
       "text-align:" + ta + '">' +
       '<div class="d41-txt" contenteditable="' + (diary && diary.editing === false ? "false" : "true") + '" spellcheck="false" data-txedit="' + esc(t.id) + '"' +
@@ -5005,8 +5108,9 @@
     return '<span class="' + cls + '" data-capid="' + p.id + '" style="background:' + capBg(p) + '">' + esc(p.title || "") + "</span>";
   }
 
-  /* 사진첩 v17: 날짜별(최신순) 묶음 · v37: 날짜마다 정사각형 사진 3열 (폴라로이드 틀은 걷어냈습니다) */
-  var PHOTOS_PER_DAY = 3;   /* v18: 하루에 보이는 사진은 3장까지 */
+  /* 사진첩 v17: 날짜별(최신순) 묶음 · v37: 날짜마다 정사각형 사진 (폴라로이드 틀은 걷어냈습니다)
+     v62: 한 줄에 4장 — 넘치는 사진은 마지막(4번째) 칸에 +N 오버레이로 알려 줘요 */
+  var PHOTOS_PER_DAY = 4;   /* v62: 하루에 보이는 사진은 4장까지 */
   /* v39: 날짜 머리글은 「11월 18일」까지만 — 요일은 뺐어요. 태그는 날짜 옆에 가운데 점으로 이어 붙입니다. */
   function photoDayLabel(day) {
     var d = parse(day);
@@ -5397,7 +5501,7 @@
      그래서 «화면에 꼭 다 들어가는 날짜 수»만큼만 보이도록 목록 끝에 여백을 두어,
      보이는 날짜는 모두 온전히 보이고 위로 스크롤하면 지난 날짜가 차례로 올라오게 합니다.
      날짜가 화면에 다 들어가면(3개 이하) 지금처럼 세로 가운데에 모아 둡니다. */
-  var PHOTO_DAY_GAP = 26;    /* v59: 날짜 블록 사이 — 24~28px 사이의 촘촘한 간격 */
+  var PHOTO_DAY_GAP = 20;    /* v62: 날짜 블록 사이 — 20px */
   var PHOTO_BODY_PAD = 10;   /* styles.css 의 #s-photo .pbody 아래 여백 기본값 */
   function photoFitDays() {
     var scr = document.getElementById("screens");
@@ -5481,6 +5585,16 @@
     sheet.innerHTML = '<div class="grab"></div>' + html;
     /* v39: + 시트의 카테고리 줄이 있으면 줄 배지·「속지 레이아웃」 표시를 지금 상태에 맞춤 */
     if (sheet.querySelector("#noteOrderList")) nkPaint();
+    /* v62: 「카테고리 관리」 — 목록을 스크롤하면 머리 아래 0.5px 구분선이 나타나요 */
+    var catScroll = sheet.querySelector("#catScroll");
+    if (catScroll) {
+      var catLine = sheet.querySelector("#catLine");
+      var onCatScroll = function () {
+        if (catLine) catLine.classList.toggle("on", catScroll.scrollTop > 1);
+      };
+      catScroll.addEventListener("scroll", onCatScroll, { passive: true });
+      onCatScroll();
+    }
     sheetSubmit = onSubmit || null;
     sheetWrap.classList.add("open");
     sheetWrap.setAttribute("aria-hidden", "false");
@@ -5531,27 +5645,31 @@
   }
 
   /* v34: + 시트 한 장에서 «새 카테고리 추가 · 탭 이름 수정 · ≡ 로 순서 바꾸기»를 한 번에 해요.
-     (v33 까지 따로 있던 「카테고리 이름」「형식」 라벨·버튼과 「탭 이름 수정」 링크는 없앴습니다) */
+     v62: 「카테고리 관리」 — 손잡이 · 제목(20/600) · 오른쪽 ✕ 고정, 목록만 스크롤,
+     아래 「저장하기」(48px · 모서리 14px)는 늘 보이게 붙여 둡니다. */
   function formNewList(l) {
-    var h = sheetHead(l ? "카테고리 수정" : "새 카테고리");
-    h += '<p class="sheet-sub">' + (l ? "이름을 바꾸고 순서를 정리한 뒤 저장해요." : "새 카테고리를 더하고, 탭 이름과 순서를 한 번에 정리해요.") + "</p>";
-    h += '<form class="form nsheet" id="sheetForm">';
-    /* v36: 이름은 네모칸 대신 밑줄만 있는 칸으로. 「추가」를 누르면(또는 엔터) 아래 목록에
-       바로 한 줄로 붙어서, 이름을 확인하고 ≡ 로 순서를 옮기는 일을 한 화면에서 이어서 해요.
-       (붙인 줄은 아직 저장 전 — 「저장하기」를 누르면 확정되고, 그냥 닫으면 사라집니다) */
-    h += '<div class="nord-new-row">' +
+    var h = '<div class="sheet-hd cat-hd"><h2>카테고리 관리</h2>' +
+      '<button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
+    /* v62: 목록을 스크롤하면 머리 아래에 0.5px 구분선이 나타나요 */
+    h += '<div class="cat-line" id="catLine" aria-hidden="true"></div>';
+    h += '<form class="form nsheet cat-form" id="sheetForm">';
+    h += '<div class="cat-top">';
+    /* v62: 밑줄 칸 → 44px 둥근 입력칸, 「추가」는 그 안 오른쪽 글자 버튼 */
+    h += '<div class="cat-new">' +
       '<input class="nord-new" name="title" value="" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름" autocomplete="off">' +
       '<button type="button" class="nord-add-btn" data-act="nordAdd">추가</button></div>';
-    h += '<div class="set-lbl" style="margin-top:18px">노트 카테고리</div>';
-    /* v40: 속지 레이아웃은 목록 맨 아래가 아니라 «카테고리 줄을 눌렀을 때 그 줄 바로 아래»에 펼쳐져요 */
-    h += '<div class="nord-hint nord-hint-top">줄을 누르면 그 카테고리의 속지가 바로 아래에 펼쳐져요. ≡ 를 끌면 탭 순서가 바뀝니다.</div>';
+    h += '<div class="cat-hint">탭 순서는 ≡를 끌어 바꿔요.</div>';
+    h += '</div>';
+    h += '<div class="cat-scroll" id="catScroll">';
     h += '<div class="nord" id="noteOrderList">';
     var selKey = l ? "list:" + l.id : "";
     noteOrderList().forEach(function (k) { h += noteOrderRow(k, null, null, k === selKey); });
     h += "</div>";
     h += '<div class="nk-panel" id="nkPanel" hidden></div>';
+    h += "</div>";
     h += '<input type="hidden" name="del" id="noteDelIds" value="">';
-    h += '<div style="height:14px"></div><button class="btn-primary" type="submit">저장하기</button></form>';
+    h += '<div class="cat-foot"><button class="btn-primary cat-save" type="submit">저장하기</button></div>';
+    h += "</form>";
     return h;
   }
 
@@ -5566,10 +5684,9 @@
           }))
       : LIST_KINDS.map(function (k) { return { k: k, n: LIST_KIND_DEF[k].n, d: LIST_KIND_DEF[k].d }; });
     var cur = isBase ? (kind || "") : (LIST_KINDS.indexOf(kind) >= 0 ? kind : "check");
-    var nm = String(name || "").trim();
-    /* v42: 제목은 「속지」만 · 안내는 「이름에 쓸 속지를 골라요.」 (「」 괄호 없이) */
-    var h = '<div class="set-lbl" id="nkindLbl">속지</div>';
-    h += '<div class="nkind-hint" id="nkindHint">' + esc((nm || "이 카테고리") + "에 쓸 속지를 골라요.") + "</div>";
+    /* v62: 설명 문장은 없앴어요 — 「속지 선택」 13px/600 한 줄 + 2열 카드만 */
+    var h = '<div class="set-lbl" id="nkindLbl">속지 선택</div>';
+    h += '<div class="nkind-hint" id="nkindHint"></div>';
     h += '<div class="nkind" data-group="nkind" data-key="' + esc(key || "") + '">';
     list.forEach(function (o) {
       h += '<button type="button" class="nk-card' + (o.k === cur ? " active" : "") + '" data-act="nkind" data-kind="' + o.k + '">' +
@@ -5629,15 +5746,19 @@
     } else if (isList) {
       var l = findList(k.slice(5));
       if (!l) return "";
-      name = listLabel(l);
+      /* v62: 줄에는 이모지 없이 이름만 — 저장할 때 이모지가 지워지지 않도록 원래 값을 같이 둬요 */
+      name = String(l.title || "");
       id = l.id;
       kind = listKindOf(l);
     } else {
       name = noteLabel(k);
       kind = noteBaseKind(k);           /* "" = 지금 모양(카드) 그대로 */
     }
+    var keep = (isList && !isNew && findList(id))
+      ? ' data-title="' + esc(String((findList(id) || {}).title || "")) + '" data-emoji="' + esc(String((findList(id) || {}).emoji || "")) + '"'
+      : "";
     return '<div class="nord-row' + (isNew ? " nord-temp" : "") + (selected ? " active" : "") +
-      '" data-key="' + esc(k) + '" data-kind="' + esc(kind) + '">' +
+      '" data-key="' + esc(k) + '" data-kind="' + esc(kind) + '"' + keep + '>' +
       '<button type="button" class="nord-grip" data-act="nordGrip" aria-label="순서 바꾸기 — 끌거나 위·아래 화살표" title="끌어서 위아래로 옮겨요">' + IC.grip + "</button>" +
       '<input class="field nord-nm" name="n_' + esc(k) + '" value="' + esc(name) + '" aria-label="카테고리 이름" autocomplete="off">' +
       /* v42: 줄 오른쪽 속지 배지(「투두리스트」 등)는 없앴어요 — ≡ 손잡이 + 이름(+ 삭제)만.
@@ -6053,10 +6174,11 @@
       if (!firstNew) firstNew = newMap[k];
       added = true;
     });
-    var order = [], names = {};
+    var order = [], names = {}, rowsByKey = {};
     rows.forEach(function (r) {
       var k = r.getAttribute("data-key") || "";
       if (!k) return;
+      rowsByKey[k] = r;
       if (newMap[k]) { order.push(newMap[k]); return; }
       var inp = r.querySelector(".nord-nm");
       order.push(k);
@@ -6073,7 +6195,14 @@
         var k = "list:" + l.id;
         if (!(k in names)) return;
         var sp = splitEmojiName(names[k]);
-        if (sp.n) { l.title = sp.n; l.emoji = sp.e; }
+        if (!sp.n) return;
+        /* v62: 줄에는 이모지를 보여 주지 않지만, 이름을 그대로 두었다면
+           원래 이모지 데이터를 잃지 않게 그대로 살려 둡니다. */
+        var row = rowsByKey[k];
+        var oldT = row ? String(row.getAttribute("data-title") || "") : "";
+        var oldE = row ? String(row.getAttribute("data-emoji") || "") : "";
+        l.title = sp.n;
+        l.emoji = sp.e || (sp.n === oldT ? oldE : "");
       });
     }
     /* 「삭제」를 누른 카테고리는 저장할 때 지워요 (닫으면 그대로) */
@@ -6212,6 +6341,59 @@
       function () { closeSheet(); if (onYes) onYes(); });
   }
 
+  /* v62: 위험한 일(커플 연결 해제 · 회원 탈퇴)을 한 번 더 묻는 시트
+     — «취소» 를 기본(진한 버튼)으로 두고, 실행은 --danger 글자 버튼으로만 둡니다. */
+  var dangerCb = null;
+  function askDanger(title, msg, label, onYes) {
+    dangerCb = onYes || null;
+    openSheet(sheetHead(title) + '<p class="sheet-sub">' + msg + "</p>" +
+      '<div class="danger-acts">' +
+      '<button type="button" class="btn-primary danger-cancel" data-close="1">취소</button>' +
+      '<button type="button" class="btn-danger-text" data-act="dangerYes">' + label + "</button>" +
+      "</div>", null);
+  }
+
+  /* ---- v62: 「계정」 시트 — 로그아웃 · 커플 연결 해제 · 회원 탈퇴 ---- */
+  function formAccount() {
+    var li = S.link || {};
+    var h = sheetHead("계정");
+    h += '<div class="set-group acct-group">' +
+      '<button type="button" class="menu-row tap" data-act="logout">' +
+      '<span class="mb"><span class="mt">로그아웃</span><span class="ms">이 기기에서만 로그아웃해요.</span></span>' +
+      '<span class="mc" aria-hidden="true">›</span></button></div>';
+    /* 10px 간격 구분 뒤 위험 항목 두 개 */
+    h += '<div class="acct-gap"></div>';
+    h += '<div class="set-group acct-group">';
+    if (li.connected) {
+      h += '<button type="button" class="menu-row tap danger" data-act="unlink">' +
+        '<span class="mb"><span class="mt">커플 연결 해제</span><span class="ms">연결을 끊어요. 기록은 남아요.</span></span>' +
+        '<span class="mc" aria-hidden="true">›</span></button>';
+    }
+    h += '<button type="button" class="menu-row tap danger" data-act="deleteAccount">' +
+      '<span class="mb"><span class="mt">회원 탈퇴</span><span class="ms">계정과 모든 기록이 삭제돼요.</span></span>' +
+      '<span class="mc" aria-hidden="true">›</span></button>';
+    h += "</div>";
+    return h;
+  }
+
+  /* 회원 탈퇴 — 이 기기의 기록·로그인을 실제로 지우고 로그인 화면으로 돌립니다. */
+  function doDeleteAccount() {
+    var remote = Store && Store.mode === "remote";
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem("twolog:v1:localTheme");
+      localStorage.removeItem("twolog:v1:lock");
+    } catch (e) {}
+    if (remote && Store.auth && Store.auth.signOut) Store.auth.signOut().catch(function () {});
+    S = normalizeState(emptyState());
+    S.auth.out = true;
+    S.auth.email = "";
+    loginMode = "in";
+    closeSheet();
+    renderAll();
+    toast("탈퇴했어요. 계정과 기록을 지웠습니다");
+  }
+
   /* v28: 일정 추가·수정 시트 — 컬러 → 제목 → 큰 «26.11.17 / 화요일 ~ 26.11.17 / 화요일» → 누구와.
      시간 설정은 없앴고, 저장은 헤더 오른쪽 검정 ✓ 로 해요. */
   var IC_CHK = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>';
@@ -6322,56 +6504,139 @@
       '<button class="btn-primary" type="submit">' + (l ? "저장하기" : "추가하기") + "</button></form>";
   }
 
+  /* =====================================================================
+     v62: 「우리 정보」 시트 — 스크롤 없이 한 화면에
+     · 입력칸 두 개(우리의 시작 · 상단 문구) → D-day 표기(실제 값으로 계산한 두 칸) → 기념일 한 줄 → 저장하기
+     · 아래 「기념일」 줄을 누르면 기념일 시트가 열려요
+     ===================================================================== */
+  function ddaySegLabels() {
+    var since = String((S.couple && S.couple.since) || today);
+    var days = Math.max(0, diffDays(since, today));
+    var d0 = parse(since), now = parse(today);
+    var years = now.getFullYear() - d0.getFullYear();
+    var mark = new Date(d0.getFullYear() + years, d0.getMonth(), d0.getDate());
+    if (mark.getTime() > now.getTime()) {
+      years -= 1;
+      mark = new Date(d0.getFullYear() + years, d0.getMonth(), d0.getDate());
+    }
+    var rest = Math.max(0, diffDays(iso(mark), today));
+    if (years < 0) { years = 0; rest = days; }
+    return { d: "D+" + days + "일", y: years + "년 " + rest + "일째" };
+  }
+  /* 기념일 목록 — 1·2·3주년 + 더한 기념일 + 두 사람 생일 */
+  function annivList() {
+    var c = S.couple || {};
+    var out = [];
+    var since = parse(String(c.since || today));
+    for (var n = 1; n <= 3; n++) {
+      var d = new Date(since.getFullYear() + n, since.getMonth(), since.getDate());
+      out.push({ id: "y" + n, name: n + "주년", date: iso(d), kind: "anni" });
+    }
+    (S.anniv || []).forEach(function (a) {
+      if (a && a.date) out.push({ id: String(a.id || ""), name: String(a.name || "기념일"), date: String(a.date), kind: "custom" });
+    });
+    ["me", "you"].forEach(function (w) {
+      var p = parseBirthday((c.birthdays || {})[w]);
+      if (!p) return;
+      var nb = nextBirthday((c.birthdays || {})[w]);
+      out.push({ id: "b" + w, name: (w === "me" ? c.me : c.you) + " 생일",
+        date: (p.y ? p.y + "-" : "") + pad(p.m) + "-" + pad(p.d), md: p.m + "월 " + p.d + "일",
+        kind: "bday", who: w, days: nb ? nb.days : null });
+    });
+    return out;
+  }
+  function annivLeft(it) {
+    if (it.kind === "bday") return it.days == null ? "—" : (it.days === 0 ? "오늘" : "D-" + it.days);
+    var dd = diffDays(today, it.date);
+    return dd === 0 ? "오늘" : dd > 0 ? "D-" + dd : -dd + "일 지남";
+  }
+
   function formDday() {
     var c = S.couple;
-    var bd = c.birthdays || {};
-    /* v44: 시트 이름은 «프로필 편집» — 맨 아래 묶음은 «기념일» 로만 */
-    var h = sheetHead("프로필 편집");
-
-    /* v43: 두 사람 프로필 편집은 시트 맨 위에서 (아래쪽 버튼은 없앰) */
-    h += '<div class="two dday-profs">' +
-      ['me', 'you'].map(function (w) {
-        var pnm = w === "me" ? c.me : c.you;
-        return '<button type="button" class="btn-line dday-prof" data-act="personSheet" data-who="' + w + '" data-back="1">' +
-          '<span class="pr-av dday-av' + (avPic(w) ? " pic" : "") + '" style="background:' + avColor(w) + '">' + avInner(w) + "</span>" +
-          esc(pnm) + " 프로필 편집</button>";
-      }).join("") +
-      "</div>" +
-      /* 1. 「상단 문구」(왼쪽)와 「처음 만난 날」(오른쪽)을 한 줄에 — 문구는 최대 14자까지 다 보이게 */
-      '<form class="form" id="sheetForm" style="margin-top:12px">' +
-      '<div class="dday-row">' +
-      /* v44: 상단 문구 옆에 «몇 자까지 · 남은 글자» 를 붙여, 쓰는 동안 줄어드는 걸 바로 보여 줘요 */
-      '<div class="f dday-ph-f"><label>상단 문구 <span class="dday-cnt" id="ddayPhraseCnt">최대 14자 · ' + Math.max(0, 14 - String(ddayPhrase() || "").length) + '</span></label><input class="field" name="phrase" maxlength="14" value="' + esc(ddayPhrase()) + '" placeholder="소영과 준영이 함께한 지" autocomplete="off"></div>' +
-      '<div class="f dday-since-f"><label>우리의 시작</label><input class="field" type="date" name="since" value="' + c.since + '" required></div>' +
-      "</div>" +
-      '<div class="f"><label>D-day 표기</label><div class="seg seg-sm" data-group="fmt">' +
-      '<button type="button" class="seg-btn' + (c.fmt === "Y" ? "" : " active") + '" data-act="fmt" data-fmt="D">일수로 · D+365일</button>' +
-      '<button type="button" class="seg-btn' + (c.fmt === "Y" ? " active" : "") + '" data-act="fmt" data-fmt="Y">연·일로 · 1년 4일째</button>' +
-      '</div><input type="hidden" name="fmt" value="' + (c.fmt === "Y" ? "Y" : "D") + '"></div>' +
-      '<p class="sheet-sub" style="margin-top:-2px">이 날을 기준으로 D-day와 기념일을 계산해요.</p>';
-
-    /* 2. 기념일 & 생일 — 주년은 그대로, 두 사람 생일은 달력에서 바로 고쳐요 */
-    h += '<div class="mile-hd">기념일</div><div class="mile">';
-    var since = parse(c.since);
-    for (var n = 1; n <= 3; n++) {
-      var ad = new Date(since.getFullYear() + n, since.getMonth(), since.getDate());
-      var ads = iso(ad), add = diffDays(today, ads);
-      h += mileRow(n + "주년", ads.replace(/-/g, "."), add === 0 ? "오늘" : add > 0 ? "D-" + add : -add + "일 지남", add >= 0 && add <= 30);
-    }
-    ["me", "you"].forEach(function (w) {
-      var nm = w === "me" ? c.me : c.you;
-      var nb = nextBirthday(bd[w]);
-      h += '<button type="button" class="mile-row mile-btn" data-act="personSheet" data-who="' + w +
-        '" data-back="1" aria-label="' + esc(nm) + ' 프로필 편집">' +
-        '<span class="mile-n">' + esc(nm) + ' 생일</span>' +
-        '<span class="mile-d" data-bdtxt="' + w + '">' + esc(bdayText(bd[w]) || "생일을 넣어 주세요") + "</span>" +
-        '<span class="mile-x' + (nb && nb.days <= 30 ? " soon" : "") + '" data-bdleft="' + w + '">' +
-        (nb ? (nb.days === 0 ? "오늘" : "D-" + nb.days) : "—") + "</span>" +
-        '<span class="mile-go" aria-hidden="true">›</span></button>';
-    });
-    h += "</div>";
-    h += '<button class="btn-primary" type="submit" style="margin-top:14px">저장하기</button></form>';
+    var lab = ddaySegLabels();
+    var cnt = annivList().length;
+    var h = '<div class="sheet-hd dday-hd"><h2>우리 정보</h2>' +
+      '<button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
+    h += '<form class="form dday-form" id="sheetForm">';
+    /* 1. 우리의 시작 */
+    h += '<div class="f"><label>우리의 시작</label>' +
+      '<input class="field" type="date" name="since" id="ddaySince" value="' + esc(c.since) + '" required></div>';
+    /* 2. 상단 문구 */
+    h += '<div class="f"><label>상단 문구 <span class="dday-cnt" id="ddayPhraseCnt">최대 14자 · ' +
+      Math.max(0, 14 - String(ddayPhrase() || "").length) + '</span></label>' +
+      '<input class="field" name="phrase" maxlength="14" value="' + esc(ddayPhrase()) +
+      '" placeholder="소영과 준영이 함께한 지" autocomplete="off"></div>';
+    /* 3. D-day 표기 — 칸 라벨이 실제 계산 값 (D+365일 / 1년 0일째) */
+    h += '<div class="dday-fmt"><span class="dday-lb">D-day 표기</span>' +
+      '<div class="seg dday-seg" data-group="fmt">' +
+      '<button type="button" class="seg-btn' + (c.fmt === "Y" ? "" : " active") + '" data-act="fmt" data-fmt="D">' +
+      '<span data-dday-lbl="D">' + esc(lab.d) + "</span></button>" +
+      '<button type="button" class="seg-btn' + (c.fmt === "Y" ? " active" : "") + '" data-act="fmt" data-fmt="Y">' +
+      '<span data-dday-lbl="Y">' + esc(lab.y) + "</span></button>" +
+      '</div><input type="hidden" name="fmt" value="' + (c.fmt === "Y" ? "Y" : "D") + '"></div>';
+    /* 4. 기념일 한 줄 */
+    h += '<button type="button" class="dday-anniv" data-act="annivSheet">' +
+      '<span class="da-nm">기념일</span><span class="da-c">' + cnt + '개</span>' +
+      '<span class="da-go" aria-hidden="true">›</span></button>';
+    /* 5. 저장하기 (스크롤과 상관없이 아래에 고정) */
+    h += '<div class="dday-foot"><button class="btn-primary" type="submit">저장하기</button></div>';
+    h += "</form>";
     return h;
+  }
+
+  /* v62: 기념일 시트 — 주년 · 생일 · 더한 기념일 목록 + 「+ 기념일 추가」 */
+  function formAnniv() {
+    var list = annivList();
+    var h = '<div class="sheet-hd anniv-hd"><h2>기념일</h2>' +
+      '<button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
+    h += '<div class="anniv-addrow">' +
+      '<button type="button" class="anniv-add" data-act="annivAdd">+ 기념일 추가</button></div>';
+    h += '<div class="anniv-list">';
+    list.forEach(function (it) {
+      var md = it.kind === "bday" ? it.md : String(it.date).replace(/-/g, ".");
+      var left = annivLeft(it);
+      if (it.kind === "bday") {
+        h += '<button type="button" class="anniv-row" data-act="profTab" data-who="' + it.who + '">' +
+          '<span class="an-nm">' + esc(it.name) + "</span>" +
+          '<span class="an-d">' + esc(md) + "</span>" +
+          '<span class="an-x">' + esc(left) + "</span>" +
+          '<span class="an-go" aria-hidden="true">›</span></button>';
+      } else {
+        h += '<div class="anniv-row">' +
+          '<span class="an-nm">' + esc(it.name) + "</span>" +
+          '<span class="an-d">' + esc(md) + "</span>" +
+          '<span class="an-x">' + esc(left) + "</span></div>";
+      }
+    });
+    if (!list.length) h += '<div class="anniv-empty">아직 기념일이 없어요.</div>';
+    h += "</div>";
+    return h;
+  }
+  function openAnnivSheet() { openSheet(formAnniv(), null, { cls: "sheet-anniv" }); }
+
+  /* 「우리 정보」의 D-day 표기 두 칸 — 지금 적힌 날짜로 바로 다시 계산 */
+  function refreshDdaySegLabels() {
+    var inp = document.querySelector("#sheet #ddaySince");
+    if (!inp) return;
+    var saved = S.couple.since;
+    var v = String(inp.value || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) S.couple.since = v;
+    var lab = ddaySegLabels();
+    S.couple.since = saved;
+    var dEl = document.querySelector('#sheet [data-dday-lbl="D"]');
+    var yEl = document.querySelector('#sheet [data-dday-lbl="Y"]');
+    if (dEl) dEl.textContent = lab.d;
+    if (yEl) yEl.textContent = lab.y;
+  }
+
+  /* v62: 기념일 더하기 — 이름과 날짜만 받는 짧은 시트 */
+  function formAnnivAdd() {
+    return '<div class="sheet-hd"><h2>기념일 추가</h2>' +
+      '<button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>" +
+      '<form class="form" id="annivForm">' +
+      '<div class="f"><label>이름</label><input class="field" name="name" placeholder="예) 첫 여행" required autocomplete="off"></div>' +
+      '<div class="f"><label>날짜</label><input class="field" type="date" name="date" value="' + today + '" required></div>' +
+      '<button class="btn-primary" type="submit">추가하기</button></form>';
   }
 
   /* v42: 기념일 &amp; 생일 시트 — 프로필 편집에서 돌아오면 이 시트로 */
@@ -6381,7 +6646,7 @@
       if (fd.get("since")) S.couple.since = fd.get("since");
       S.couple.fmt = fd.get("fmt") === "Y" ? "Y" : "D";
       save(); closeSheet(); renderAll(); toast("기념일을 저장했어요");
-    });
+    }, { cls: "sheet-dday" });
   }
 
   function newInviteCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
@@ -7226,59 +7491,76 @@
   /* 노트 카드 상세 시트가 열려 있을 때 어느 카드인지 */
   var openCard = null;
 
+  /* v62: 「프로필」 시트 하나로 통합 — 「내 프로필」·「프로필 편집」을 합쳤어요.
+     · 상단에 소영 · 준영 알약 탭 (32px)
+     · 가운데 96px 동그라미 사진 + 오른쪽 아래 32px 카메라 버튼 (✕·＋ 배지는 없앰)
+     · 닉네임 · 생일은 회색 둥근 칸(밑줄 없음), 생일은 달력 아이콘 + 날짜 고르기
+     · 아래 「저장하기」는 늘 보이게 (상대 프로필에서는 숨김) */
+  function profCamIcon() {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 8.4h3.2L9 5.6h6l1.8 2.8H20v10.6H4z"/><circle cx="12" cy="13.4" r="3.4"/></svg>';
+  }
+  function profCalIcon() {
+    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3.6" y="5.4" width="16.8" height="15"/><path d="M8.2 3.4v3.4M15.8 3.4v3.4M3.6 10.2h16.8"/></svg>';
+  }
   function formPerson(who) {
     var isMe = who === "me";
-    var nm = isMe ? S.couple.me : S.couple.you;
+    var meNm = String(S.couple.me || "");
+    var youNm = String(S.couple.you || "");
+    var nm = isMe ? meNm : youNm;
     var pic = avPic(who);
-    var linked = !!(S.link && S.link.connected);
-    var canPic = canEditAvatar(who);
-    var h = sheetHead(isMe ? "내 프로필" : esc(nm) + " 설정");
-    /* v27: 프로필 사진(＋ 배지 · 누르면 사진첩) 바로 옆에 「닉네임」 한 칸 —
-       글씨 버튼(사진첩 선택·사진 지우기)은 없애고, 지우기는 사진 위 작은 × 로만. */
-    h += '<form class="form" id="personForm" data-who="' + who + '" style="margin-top:2px">' +
-      '<div class="pr-top">' +
-      '<div class="pr-avbtn' + (canPic ? "" : " locked") + '"' +
-      (canPic ? ' data-act="pickPic" data-who="' + who + '" role="button" tabindex="0"' : "") +
+    /* v62: 상대 프로필은 보기만 — 사진·닉네임·생일 모두 이 폰에서 고칠 수 없어요 */
+    var canPic = isMe && canEditAvatar(who);
+    var h = '<div class="sheet-hd prof-hd"><h2>프로필</h2>' +
+      '<button class="icon-btn" data-close="1" aria-label="닫기">' + IC.x + "</button></div>";
+    /* 소영 · 준영 — 작은 알약 탭 (선택된 쪽만 --btn) */
+    h += '<div class="prof-tabs" role="tablist" aria-label="프로필 고르기">' +
+      '<button type="button" class="prof-tab' + (isMe ? " active" : "") + '" data-act="profTab" data-who="me"' +
+      ' role="tab" aria-selected="' + (isMe ? "true" : "false") + '">' + esc(meNm) + "</button>" +
+      '<button type="button" class="prof-tab' + (!isMe ? " active" : "") + '" data-act="profTab" data-who="you"' +
+      ' role="tab" aria-selected="' + (!isMe ? "true" : "false") + '">' + esc(youNm) + "</button></div>";
+
+    h += '<form class="prof-form" id="personForm" data-who="' + who + '">';
+    /* 아바타 — 96px 동그라미 + 오른쪽 아래 카메라 단추 */
+    h += '<div class="prof-avatar">' +
+      '<button type="button" class="prof-avbtn' + (canPic ? "" : " locked") + '"' +
+      (canPic ? ' data-act="pickPic" data-who="' + who + '"' : "") +
       ' aria-label="' + esc(nm) + ' 프로필 사진 바꾸기">' +
-      '<span class="pr-av' + (pic ? " pic" : "") + '" style="background:' + avColor(who) + '">' + avInner(who) + "</span>" +
-      (canPic ? '<span class="pr-plus" aria-hidden="true">+</span>' : "") +
-      (canPic && pic ? '<button type="button" class="pr-del" data-act="clearPic" data-who="' + who + '" aria-label="프로필 사진 지우기">×</button>' : "") +
-      "</div>" +
-      '<div class="pr-nm"><label class="pr-lbl" for="personName">닉네임</label>' +
-      '<input class="field" id="personName" name="name" value="' + esc(nm) + '" placeholder="닉네임" required autocomplete="off">' +
-      /* v43: 상대 프로필은 상대가 직접 — 닉네임 아래에 안내 한 줄 */
-      (isMe ? "" : '<p class="sheet-sub pr-note">프로필은 상대방이 직접 설정할 수 있어요.</p>') +
-      "</div>" +
-      "</div>" +
-      /* v45: 생일은 예전처럼 «한 번에» — 날짜 입력칸 하나 (v44 의 세 칸 고르기는 걷어냄) */
-      '<div class="f" style="margin-top:16px"><label for="personBday">생일</label>' +
-      '<input class="field pr-bday" id="personBday" type="date" name="bday" min="1900-01-01" max="' + today +
-      '" value="' + esc(prBdayValue(who)) + '"></div>' +
-      '<p class="sheet-sub pr-bday-txt" id="prBdayTxt">' +
-      (prBdayValue(who) ? bdayFullText(prBdayValue(who)) + " · " : "") +
-      "생일을 골라 주세요. 홈 D-day 에는 월·일로 보여요.</p>" +
-      (canPic ? "" : '<div class="set-hint" style="margin-top:10px;padding:0">프로필 사진은 ' + esc(nm) + " 본인 폰에서 바꿀 수 있어요.</div>") +
-      '<button class="btn-primary" type="submit" style="margin-top:18px">저장</button></form>' +
-      /* v43: 컬러 동그라미 한 줄 — 고르면 프로필 사진 대신 그 컬러로 */
-      '<div class="pr-color"><span class="set-lbl">컬러</span>' + prColorRow(who) +
-      '<p class="sheet-sub pr-color-hint">컬러를 고르면 프로필 사진 대신 동그라미 색으로 보여요.</p></div>';
-    if (!isMe) {
-      /* 상대 카드: 연결 끊기 · 재연결 */
-      h += '<div class="pr-link">' +
-        '<div class="pr-link-hd">' + (linked ? "커플 연결됨" : "아직 연결되지 않았어요") + "</div>" +
-        (linked
-          ? '<button type="button" class="set-btn ghost" data-act="linkSheet" style="width:100%">재연결 · 초대코드 다시 넣기</button>' +
-            '<button type="button" class="set-btn warn" data-act="unlink" style="width:100%;margin-top:8px">연결 끊기</button>'
-          : '<button type="button" class="set-btn" data-act="linkSheet" style="width:100%">연결하기 · 초대코드 넣기</button>') +
-        "</div>";
+      (pic
+        ? '<img class="prof-av-img" src="' + esc(pic) + '" alt="">'
+        : '<span class="prof-initial">' + esc(String(nm || "?").slice(0, 1)) + "</span>") +
+      "</button>" +
+      (canPic
+        ? '<button type="button" class="prof-cam" data-act="pickPic" data-who="' + who + '" aria-label="프로필 사진 바꾸기">' + profCamIcon() + "</button>"
+        : "") +
+      "</div>";
+    if (canPic && pic) {
+      h += '<button type="button" class="prof-photo-del" data-act="clearPic" data-who="' + who + '">사진 삭제</button>';
     }
-    h += '<div style="height:10px"></div><button class="btn-line" data-close="1">닫기</button>';
+
+    /* 닉네임 */
+    h += '<label class="prof-field"><span class="prof-lb">닉네임</span>' +
+      '<input class="prof-in" id="personName" name="name" value="' + esc(nm) + '" placeholder="닉네임" required' +
+      ' autocomplete="off"' + (canPic ? "" : " readonly") + "></label>";
+    /* 생일 — 오른쪽 달력 아이콘, 누르면 날짜 고르기 */
+    var bv = prBdayValue(who);
+    h += '<label class="prof-field prof-field-bday">' +
+      '<span class="prof-lb">생일</span>' +
+      '<input class="prof-in prof-bday" id="personBday" type="date" name="bday" min="1900-01-01" max="' + today +
+      '" value="' + esc(bv) + '" aria-label="생일"' + (canPic ? "" : " readonly") + ">" +
+      '<span class="prof-cal" aria-hidden="true">' + profCalIcon() + "</span></label>";
+    h += '<p class="prof-hint">홈 D-day에는 월·일만 보여요.</p>';
+    if (!isMe) h += '<p class="prof-note">상대 폰에서만 수정 가능</p>';
+    h += '<div class="prof-foot">' +
+      (isMe ? '<button class="btn-primary prof-save" type="submit">저장하기</button>' : "") + "</div>";
+    h += "</form>";
     return h;
   }
   function openPersonSheet(who, back) {
     /* v42: 기념일 시트에서 들어왔으면 저장·닫을 때 그 시트로 돌아가요 */
     var keep = personBack;
-    openSheet(formPerson(who));
+    openSheet(formPerson(who), null, { cls: "sheet-prof" });
     personSheetWho = who;
     personBack = back === undefined ? keep : !!back;
   }
@@ -7569,9 +7851,9 @@
         ? (canEditAvatar("you") ? "커플 연결됨" : "사진은 " + esc(c.you) + " 폰에서")
         : "초대 코드로 연결") + "</span></button>";
     h += "</div>";
-    /* 프로필 · 기념일 설정 — 같은 카드 안 한 줄 (얇은 구분선으로 나눔) */
-    h += setRow("openDday", IC.person, "프로필 · 기념일 설정",
-      "우리의 시작 · 상단 문구 · 두 사람 프로필 · 기념일");
+    /* v62: 「우리 정보」 — 같은 카드 안 한 줄 (얇은 구분선으로 나눔) */
+    h += setRow("openDday", IC.person, "우리 정보",
+      "우리의 시작 · 상단 문구 · D-day 표기 · 기념일");
     h += "</div>";
 
     /* ---- 2. 잠금 · 보관 (v58: 화면 잠금과 기록 PDF 보내기를 한 시트로 / v60: 둥근 카드) ---- */
@@ -7596,13 +7878,14 @@
     h += '<div class="set-group">' + setRow("openNotifSheet", IC.bell, "알림 설정", notifSummary()) + "</div>";
     h += '<div class="set-hint" style="margin:10px 20px 0">알림 설정은 이 기기에 저장돼요. 브라우저 알림을 허용해 두면 다음 업데이트에서 그대로 이어서 쓸 수 있어요.</div>';
 
-    /* ---- 5. 계정 관리 (v60: 맨 아래 iOS 그룹 카드 안에 로그아웃 · 커플 연결 해제) ---- */
+    /* ---- 5. 계정 (v62: 한 줄 — 누르면 「계정」 시트) ---- */
     h += '<div class="my-gap"></div>';
-    h += setSec("계정 관리");
+    h += setSec("계정");
     h += '<div class="set-group">' +
-      setRow("logout", IC.logout, "로그아웃", "이 기기에서만 로그아웃해요") +
-      (li.connected ? setRow("unlink", IC.unlink, "커플 연결 해제", "연결을 끊어요 · 기록은 남아요", { cls: "danger" }) : "") +
-      "</div>";
+      setRow("accountSheet", IC.person, "계정", "", {
+        right: '<span class="val">' + esc(acct.email ? maskEmail(acct.email) : "이 기기에서만 쓰는 계정") +
+          '</span><span class="mc" aria-hidden="true">›</span>'
+      }) + "</div>";
 
     /* ---- 6. 앱 정보 (v60: 버전 · 문의하기) ---- */
     h += '<div class="my-gap"></div>';
@@ -8375,7 +8658,7 @@
 
     if (act === "newList") {
       /* v34: + 시트 하나에서 새 카테고리 추가 · 탭 이름 수정 · 순서 바꾸기를 모두 해요 */
-      openSheet(formNewList(), function () { saveNoteSheet(); });
+      openSheet(formNewList(), function () { saveNoteSheet(); }, { cls: "sheet-cat" });
       return;
     }
 
@@ -8729,7 +9012,7 @@
       var eLid = el.getAttribute("data-id");
       var eL = findList(eLid);
       if (!eL) return;
-      openSheet(formNewList(eL), function () { saveNoteSheet(); });
+      openSheet(formNewList(eL), function () { saveNoteSheet(); }, { cls: "sheet-cat" });
       return;
     }
 
@@ -8931,6 +9214,27 @@
     if (act === "login") { S.auth.out = false; save(); closeSheet(); go("home"); toast("다시 오신 걸 환영해요"); return; }
     if (act === "loginOther") { toast("계정은 설정에서 바꿀 수 있어요"); return; }
 
+    if (act === "accountSheet") { openSheet(formAccount(), null); return; }
+
+    /* v62: 「우리 정보」 안의 「기념일」 줄 → 기념일 시트, 그 안에서 ＋ 추가 */
+    if (act === "annivSheet") { openAnnivSheet(); return; }
+    if (act === "annivAdd") { openSheet(formAnnivAdd(), null); return; }
+
+    if (act === "dangerYes") {
+      var dcb = dangerCb;
+      dangerCb = null;
+      closeSheet();
+      if (dcb) dcb();
+      return;
+    }
+
+    if (act === "deleteAccount") {
+      askDanger("회원 탈퇴",
+        "이 기기의 프로필 · 일정 · 노트 · 사진 · 지출 기록과 로그인이 모두 삭제돼요. 되돌릴 수 없어요.",
+        "탈퇴하기", doDeleteAccount);
+      return;
+    }
+
     if (act === "logout") {
       openSheet(sheetHead("로그아웃") +
         '<p class="sheet-sub">로그아웃하면 이 기기에서는 기록이 보이지 않아요. 쌓아 둔 기록은 지워지지 않고 그대로 남아 있어요.</p>' +
@@ -8991,9 +9295,10 @@
     }
 
     if (act === "unlink" || act === "unlinkAsk") {
-      /* v60: 바로 끊지 않고 한 번 물어본 뒤에 해제해요 */
-      askConfirm("커플 연결을 해제하면 두 사람의 기록을 함께 보지 못해요. 지금까지 쌓인 기록은 지워지지 않고 그대로 남아요.",
-        "연결 해제", doUnlink, "커플 연결 해제");
+      /* v62: 바로 끊지 않고 한 번 더 — 취소가 기본, 실행은 --danger 글자로 */
+      askDanger("커플 연결 해제",
+        "연결을 끊으면 두 사람의 기록을 함께 보지 못해요. 지금까지 쌓인 기록은 지워지지 않고 그대로 남아요.",
+        "연결 해제", doUnlink);
       return;
     }
 
@@ -9069,6 +9374,11 @@
 
     if (act === "personSheet") {
       openPersonSheet(el.getAttribute("data-who") === "you" ? "you" : "me", !!el.getAttribute("data-back"));
+      return;
+    }
+    /* v62: 프로필 시트의 소영 · 준영 알약 탭 */
+    if (act === "profTab") {
+      openPersonSheet(el.getAttribute("data-who") === "you" ? "you" : "me");
       return;
     }
 
@@ -9703,6 +10013,21 @@
   }
 
   document.addEventListener("submit", function (ev) {
+    if (ev.target.id === "annivForm") {
+      ev.preventDefault();
+      var af = new FormData(ev.target);
+      var aName = String(af.get("name") || "").trim();
+      var aDate = String(af.get("date") || "").slice(0, 10);
+      if (!aName) { toast("기념일 이름을 적어 주세요"); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(aDate)) { toast("날짜를 골라 주세요"); return; }
+      S.anniv = Array.isArray(S.anniv) ? S.anniv : [];
+      S.anniv.push({ id: uid(), name: aName, date: aDate });
+      save();
+      openAnnivSheet();
+      toast("기념일을 더했어요");
+      return;
+    }
+
     if (ev.target.id === "personForm") {
       ev.preventDefault();
       var pfWho = ev.target.getAttribute("data-who") === "you" ? "you" : "me";
@@ -10064,6 +10389,8 @@
     if (t && t.classList && t.classList.contains("js-capall")) setCapAll(t.value);
     if (t && t.classList && t.classList.contains("js-own")) setOwnerColor(t.getAttribute("data-who") || "me", t.value);
     if (t && t.classList && t.classList.contains("js-bday")) updateBdayRow(t);
+    /* v62: 「우리 정보」 — 우리의 시작을 바꾸면 D-day 두 칸의 예시 값도 바로 다시 계산 */
+    if (t && t.id === "ddaySince") { refreshDdaySegLabels(); return; }
     /* v44: 기념일 시트 상단 문구 — 쓰는 만큼 라벨 옆 남은 글자 수가 줄어요 */
     if (t && t.name === "phrase" && t.closest && t.closest("#sheetForm")) {
       var pcnt = document.getElementById("ddayPhraseCnt");
