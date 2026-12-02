@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v69";
+  var APP_VERSION = "v70";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -5387,42 +5387,135 @@
       '<div style="height:10px"></div><button class="btn-line" data-close="1">닫기</button>';
   }
 
-  /* v38: 사진 검색 — 날짜 태그·캡션·장소·메모에 검색어가 들어간 날을 모아 보여 줍니다 */
-  function photoSearchResults(q) {
-    var raw = String(q || "").trim();
-    var key = raw.toLowerCase();
-    if (!key) return "";
+  /* ==========================================================================
+     v70: 사진 검색 — 사진첩 위 «아이콘 줄»이 그 자리에서 검색창으로 바뀝니다 (시트 팝업 아님)
+     --------------------------------------------------------------------------
+     · 입력 전 : 최근 검색 칩 (localStorage twolog_photo_recents · 최신순 · 중복 없이 · 8개까지)
+     · 입력 중 : 사진첩과 똑같은 「날짜 · 기록 이름」 머리글 + 정사각 사진 3열(+N)
+     · 검색 대상: 기록 이름(p.title·p.album) · 장소(p.place) · 메모(p.memo)
+     · 취소    : 원래 아이콘 줄(🔍 📅 +)과 사진첩 목록으로
+     ========================================================================== */
+  var photoSearchOn = false;          /* 지금 사진첩이 «검색 모드»인지 */
+  var photoSearchQ = "";              /* 검색창에 남아 있는 글자 */
+  var PHOTO_RECENT_KEY = "twolog_photo_recents";
+  var PHOTO_RECENT_MAX = 8;
+
+  /* 최근 검색어 — 이 기기에만 남깁니다 (최신순 · 중복 없이 · 최대 8개) */
+  function photoRecents() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(PHOTO_RECENT_KEY) || "[]");
+      if (!Array.isArray(arr)) return [];
+      var out = [];
+      arr.forEach(function (x) {
+        var v = String(x == null ? "" : x).trim();
+        if (!v) return;
+        if (out.some(function (y) { return y.toLowerCase() === v.toLowerCase(); })) return;
+        out.push(v);
+      });
+      return out.slice(0, PHOTO_RECENT_MAX);
+    } catch (e) { return []; }
+  }
+  function photoRecentAdd(q) {
+    var v = String(q == null ? "" : q).trim();
+    if (!v) return;
+    var list = [v].concat(photoRecents().filter(function (x) { return x.toLowerCase() !== v.toLowerCase(); }));
+    try { localStorage.setItem(PHOTO_RECENT_KEY, JSON.stringify(list.slice(0, PHOTO_RECENT_MAX))); } catch (e) {}
+  }
+  /* 검색어가 들어간 «날짜» — 사진첩 목록과 같은 차례(오래된 날 위 → 최근 날 아래), 최근 60일까지 */
+  function photoSearchHits(q) {
+    var key = String(q == null ? "" : q).trim().toLowerCase();
+    if (!key) return [];
     var days = {};
     (S.photos || []).forEach(function (p) {
-      var hay = [p.title, p.place, p.memo, p.album].join(" ").toLowerCase();
+      var hay = [p.title, p.place, p.album, p.memo].join(" ").toLowerCase();
       if (hay.indexOf(key) < 0) return;
       var d = String(p.date || "").slice(0, 10);
-      (days[d] = days[d] || []).push(p);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      days[d] = 1;
     });
-    /* v39: 검색 결과도 예전 날짜가 위 · 최근 날짜가 아래 (최근 60일까지만) */
-    var list = Object.keys(days).sort().reverse().slice(0, 60).reverse();
-    if (!list.length) return '<div class="sres-empty">「' + esc(raw) + "」와 맞는 사진이 없어요.</div>";
-    return list.map(function (d) {
-      var items = days[d];
-      var tag = dateTagOf(d);
-      var dd = parse(d);
-      var cap = items[0].title || items[0].place || "";
-      return '<button type="button" class="sres" data-act="goPhotoDay" data-date="' + d + '">' +
-        '<span class="sbar" style="background:var(--ink-3)"></span>' +
-        '<span class="sbody"><span class="st">' + (dd.getMonth() + 1) + "월 " + dd.getDate() + "일" +
-        (tag ? " · " + esc(tag) : "") + "</span>" +
-        '<span class="sd">' + items.length + "장" + (cap ? " · " + esc(cap) : "") + "</span></span>" +
-        '<span class="sgo" aria-hidden="true">\u203a</span></button>';
-    }).join("");
+    return Object.keys(days).sort().reverse().slice(0, 60).reverse();
   }
-  function formPhotoSearch(q) {
-    var key = String(q || "").trim();
-    return sheetHead("사진 검색") +
-      '<div class="f" style="margin-top:14px">' +
-      '<input class="field" id="photoSearchIn" value="' + esc(key) + '" placeholder="기록 이름·장소로 검색 (예: 경주)" autocomplete="off" enterkeyhint="search" aria-label="사진 검색어">' +
+  /* «이 검색어로 결과를 봤다»는 순간에만 최근 검색에 쌓습니다 (글자마다 쌓지 않게) */
+  function photoSearchCommit() {
+    var key = String(photoSearchQ || "").trim();
+    if (key && photoSearchHits(key).length) photoRecentAdd(key);
+  }
+  /* 결과 — 사진첩과 «완전히 같은» 모양: 날짜·기록 이름 머리글 + 정사각 3열 + 넘치면 마지막 칸에 +N */
+  function photoSearchResultsHtml(q) {
+    var key = String(q == null ? "" : q).trim();
+    var days = photoSearchHits(key);
+    if (!days.length) return '<div class="psrch-empty">검색 결과가 없어요</div>';
+    return '<div class="psrch-days">' + days.map(function (d) {
+      var items = photoDayItems(d);
+      var tag = dateTagOf(d);
+      var rest = items.length - PHOTOS_PER_DAY;
+      var shown = items.slice(0, PHOTOS_PER_DAY);
+      return '<div class="pday">' +
+        '<button type="button" class="pday-hd" data-act="photoSearchDay" data-date="' + d + '">' +
+        photoDayLabel(d) +
+        (tag ? '<span class="pday-dot" aria-hidden="true">·</span>' +
+          '<span class="pday-tag on">' + esc(tag) + "</span>" : "") +
+        "</button>" +
+        '<div class="polas">' + shown.map(function (p, i) {
+          var more = (rest > 0 && i === shown.length - 1) ? '<span class="pola-more">+' + rest + "</span>" : "";
+          return '<button type="button" class="pola" data-act="photoSearchDay" data-date="' + d +
+            '" aria-label="' + esc(p.title || p.album || "사진") + ' — 그날 사진 모아보기">' +
+            '<span class="pola-pic">' + photoImg(p, false, i === 0) + more + "</span></button>";
+        }).join("") + "</div></div>";
+    }).join("") + "</div>";
+  }
+  /* 입력 전 — 최근 검색 칩. 하나도 없으면 영역 자체를 그리지 않습니다 */
+  function photoRecentsHtml() {
+    var list = photoRecents();
+    if (!list.length) return "";
+    var pp = tabPaint("photo");
+    return '<div class="psrch-recents" id="photoSearchRecents">' +
+      '<div class="psrch-label">최근 검색</div>' +
+      '<div class="psrch-chips">' + list.map(function (s) {
+        return '<button type="button" class="psrch-chip" data-act="photoSearchChip" data-q="' + esc(s) +
+          '" style="background:' + pp.main + ";color:" + pp.ink + '">' + esc(s) + "</button>";
+      }).join("") + "</div></div>";
+  }
+  function photoSearchBodyHtml(q) {
+    return String(q || "").trim() ? photoSearchResultsHtml(q) : photoRecentsHtml();
+  }
+  /* 검색 모드 화면 — 위는 검색창 바(스크롤해도 위에 붙어 있어요), 아래는 최근 검색 또는 결과 */
+  function renderPhotoSearch() {
+    var pp = tabPaint("photo");
+    var h = '<header class="hdr hdr-min hdr-psrch' + capCls("photo") + '"' + capStyle("photo") +
+      ' data-pg="photo" style="--psrch:' + pp.main + '">' +
+      '<div class="psb">' +
+      '<span class="psb-ic" aria-hidden="true">' + IC.search + "</span>" +
+      '<input type="text" id="photoSearchBarInput" class="psb-in" value="' + esc(photoSearchQ) +
+      '" placeholder="기록 이름·장소로 검색" autocomplete="off" enterkeyhint="search" aria-label="사진 검색어">' +
       "</div>" +
-      '<div class="sres-wrap" id="photoSearchOut">' + photoSearchResults(key) + "</div>" +
-      '<div style="height:12px"></div><button class="btn-line" data-close="1">닫기</button>';
+      '<button type="button" class="psb-cancel" data-act="closePhotoSearch">취소</button>' +
+      "</header>" +
+      '<div class="pbody psrch"><div id="photoSearchBody">' + photoSearchBodyHtml(photoSearchQ) + "</div></div>";
+    $("#s-photo").innerHTML = h;
+    photoSnap(false);
+  }
+  /* 검색 모드 열기 — 바로 포커스를 줘서 모바일에서 키보드가 올라오게 */
+  function photoSearchOpen() {
+    photoDayView = null;
+    photoSearchOn = true;
+    photoSearchQ = "";
+    renderPhoto();
+    var scr = $("#screens");
+    if (scr) scr.scrollTop = 0;
+    var pin = document.getElementById("photoSearchBarInput");
+    if (pin) { try { pin.focus({ preventScroll: true }); } catch (e) { pin.focus(); } }
+  }
+  /* 검색 모드 닫기 — 원래 아이콘 줄(🔍 📅 +)과 사진첩 목록으로 */
+  function photoSearchClose() {
+    photoSearchCommit();          /* 결과를 본 검색어만 최근 검색에 남김 */
+    photoSearchOn = false;
+    photoSearchQ = "";
+    photoDayView = null;
+    photoToBottom = true;         /* 사진첩 목록은 원래대로 가장 최근 날짜(맨 아래)부터 */
+    renderPhoto();
+    var scr = $("#screens");
+    if (scr) scr.scrollTop = 0;
   }
 
   /* ==========================================================================
@@ -5547,6 +5640,8 @@
     /* v38: 날짜 모아보기 — 기본 목록·사진 달력에서 날짜를 누르면 그날 사진 전체를
        3열 정사각형 격자로 보여 주고, 사진을 누를 때만 크게 보기가 열립니다. */
     if (photoDayView) { renderPhotoDay(); return; }
+    /* v70: 검색 모드 — 사진첩 화면 자체가 검색창 + 결과로 바뀝니다 */
+    if (photoSearchOn) { renderPhotoSearch(); return; }
     /* v21: 사진첩은 제목·「N장의 순간」 없이 오른쪽 + 버튼만 — 상단 여백도 군더더기 없이 */
     /* v23: + 옆에 달력 아이콘 — 누르면 그 달 사진을 달력으로 (다시 누르면 목록으로) */
     var pcOn = !!(S.ui && S.ui.photoCal);
@@ -8767,7 +8862,10 @@
     if (name === "photo" && current !== "photo") {
       S.ui.photoCal = false; photoDayView = null;
       photoToBottom = true;          /* v39: 목록은 가장 최근 날짜(맨 아래)부터 보이게 */
+      photoSearchOn = false; photoSearchQ = "";   /* v70: 다른 탭에 갔다 오면 검색은 끝 */
     }
+    /* v70: 사진첩을 떠나면 검색 모드도 함께 닫아 둡니다 */
+    if (name !== "photo") { photoSearchOn = false; photoSearchQ = ""; }
     /* v57: 날짜 3개 맞춤 스크롤은 사진첩 목록에서만 — 다른 화면에서는 그대로 흐르게 */
     if (name !== "photo") photoSnap(false);
     current = name;
@@ -9910,18 +10008,26 @@
 
     if (act === "openPhotoDay") { openDayGallery(el.getAttribute("data-date")); return; }
 
-    /* v38: 사진 검색 · 검색 결과로 그날 모아보기 · 날짜 태그 고치기 */
-    if (act === "photoSearch") {
-      sheetCenter = true;
-      openSheet(formPhotoSearch(""));
-      var psi = document.getElementById("photoSearchIn");
-      if (psi) { try { psi.focus({ preventScroll: true }); } catch (e) { psi.focus(); } }
+    /* v70: 사진 검색 — 시트 팝업 대신, 사진첩 위 아이콘 줄이 검색창으로 바뀝니다 */
+    if (act === "photoSearch") { photoSearchOpen(); return; }
+    if (act === "closePhotoSearch") { photoSearchClose(); return; }
+    if (act === "photoSearchChip") {
+      var scq = String(el.getAttribute("data-q") || "");
+      photoSearchQ = scq;
+      photoRecentAdd(scq);          /* 누른 칩은 다시 맨 앞으로 */
+      var scin = document.getElementById("photoSearchBarInput");
+      if (scin) scin.value = scq;
+      var scbody = document.getElementById("photoSearchBody");
+      if (scbody) scbody.innerHTML = photoSearchBodyHtml(scq);
+      var scscr = $("#screens");
+      if (scscr) scscr.scrollTop = 0;
       return;
     }
-    if (act === "goPhotoDay") {
-      var gpd = String(el.getAttribute("data-date") || "");
-      closeSheet();
-      openDayGallery(gpd);
+    if (act === "photoSearchDay") {
+      /* 결과를 골라 그날 사진 모아보기로 들어가면, 그 검색어를 최근 검색에 남기고
+         돌아왔을 때 같은 결과가 그대로 있게 검색 모드는 켜 둡니다 */
+      photoSearchCommit();
+      openDayGallery(el.getAttribute("data-date"));
       return;
     }
     if (act === "dateTag") {
@@ -10857,10 +10963,13 @@
       if (sOut) sOut.innerHTML = calSearchResults(t.value);
       return;
     }
-    /* v38: 사진 검색 — 글자를 칠 때마다 그 글자가 들어간 날짜 태그·캡션·장소의 날이 나와요 */
-    if (t && t.id === "photoSearchIn") {
-      var pOut = document.getElementById("photoSearchOut");
-      if (pOut) pOut.innerHTML = photoSearchResults(t.value);
+    /* v70: 사진 검색 — 글자를 치는 동안 바로 아래에 사진첩과 같은 3열 결과를 그립니다 */
+    if (t && t.id === "photoSearchBarInput") {
+      photoSearchQ = String(t.value || "");
+      var pBody = document.getElementById("photoSearchBody");
+      if (pBody) pBody.innerHTML = photoSearchBodyHtml(photoSearchQ);
+      var pScr = $("#screens");
+      if (pScr) pScr.scrollTop = 0;      /* 결과는 늘 위에서부터 — 검색창은 위에 붙어 있어요 */
       return;
     }
     /* v21: 일정 시트 — 날짜를 고르면 큰 날짜 글씨가 그 자리에서 바뀌고, 시간을 고르면 버튼에 시간이 남아요 */
@@ -11040,9 +11149,19 @@
   });
 
   document.addEventListener("keydown", function (ev) {
+    /* v70: 사진 검색창 — Enter(키보드의 「검색」) 로 검색어를 남기고 키보드를 내립니다 */
+    var st = ev.target;
+    if (st && st.id === "photoSearchBarInput" && ev.key === "Enter" && !ev.isComposing) {
+      ev.preventDefault();
+      photoSearchCommit();
+      if (st.blur) st.blur();      /* 키보드가 내려가면 결과가 넓게 보여요 */
+      return;
+    }
     if (ev.key === "Escape") {
       /* v27: 사진 맞추기 화면이 열려 있으면 그것부터 닫습니다 */
       if (avCropEl()) { closeAvatarCrop(); return; }
+      /* v70: 사진 검색 중이면 검색부터 닫고 사진첩으로 */
+      if (photoSearchOn && current === "photo" && !photoDayView) { photoSearchClose(); return; }
       closeSheet();
     }
   });

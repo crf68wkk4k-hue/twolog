@@ -3894,3 +3894,44 @@ html[data-mode="dark"] .eform .wopt.active{color:var(--text)}
 /* 위험 확인 창의 「취소」는 탭 색과 상관없이 진한 기본 버튼 (지우는 쪽은 --danger 글자) */
 #sheet .danger-acts .btn-primary{background:var(--ink); color:var(--bg)}
 html[data-mode="dark"] #sheet .danger-acts .btn-primary{background:var(--ink); color:var(--bg)}
+
+/* ==========================================================================
+   v70 — 사진 검색: 사진첩 아이콘 줄이 «상단 검색창»으로, 그 아래 최근 검색 칩 · 3열 사진 결과
+   · 검색창 바탕은 연한 회색(--surface-2), 돋보기 · 입력칸 · 「취소」가 한 줄
+   · 칩 바탕·포커스 테두리는 사진첩 탭 포인트 색 (app.js 가 --psrch 로 칠합니다)
+   ========================================================================== */
+#s-photo .hdr.hdr-min.hdr-psrch{
+  position:sticky; top:0; z-index:6; height:auto;
+  align-items:center; justify-content:flex-start; gap:10px;
+  padding:10px 16px 12px; background:var(--bg)
+}
+.psb{flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px;
+  height:40px; padding:0 12px; border-radius:10px;
+  background:var(--surface-2); border:1px solid transparent}
+/* 입력 중에는 사진첩 탭의 포인트 색 테두리로 — 어디에 커서가 있는지 바로 보이게 */
+.psb:focus-within{border-color:var(--psrch, var(--text))}
+.psb-ic{flex:0 0 auto; display:flex; align-items:center; color:var(--sub)}
+.psb-ic svg{width:19px; height:19px; display:block}
+.psb-in{flex:1 1 auto; min-width:0; height:100%; padding:0; border:0; outline:none;
+  background:transparent; color:var(--text); font-size:16px; letter-spacing:-.01em}
+.psb-in::placeholder{color:var(--sub)}
+.psb-cancel{flex:0 0 auto; padding:4px 2px; background:none; border:0;
+  font-size:15px; font-weight:500; line-height:1.2; letter-spacing:-.01em;
+  color:var(--psrch, var(--text))}
+.psb-cancel:active{opacity:.55}
+
+/* 입력 전 — 최근 검색 */
+.psrch{padding:0}
+.psrch-recents{padding:6px 20px 0}
+.psrch-label{font-size:13px; font-weight:600; color:var(--sub); letter-spacing:-.01em; margin:4px 0 10px}
+.psrch-chips{display:flex; flex-wrap:wrap; gap:8px}
+.psrch-chip{height:34px; max-width:100%; padding:0 15px; border-radius:999px;
+  display:inline-flex; align-items:center; font-size:14px; font-weight:500; letter-spacing:-.01em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.psrch-chip:active{opacity:.82}
+
+/* 입력 중 — 사진첩과 똑같은 날짜 블록 · 3열 정사각 사진 (모양은 .pday / .polas 그대로) */
+.psrch-days{display:flex; flex-direction:column; gap:20px; padding-top:6px}
+/* 키보드가 올라와도 결과 끝까지 스크롤되도록 아래에 넉넉한 여백 */
+#s-photo .pbody.psrch{padding:0 0 calc(240px + env(safe-area-inset-bottom, 0px))}
+.psrch-empty{padding:44px 20px; text-align:center; font-size:14px; color:var(--sub); letter-spacing:-.01em}
