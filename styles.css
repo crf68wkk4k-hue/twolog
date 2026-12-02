@@ -578,25 +578,57 @@ html[data-mode="dark"] .pview .pv-nav{background:rgba(40,40,44,.86); color:var(-
 .sheet-sub{font-size:13px; color:var(--ink-3); line-height:1.6; margin-top:6px}
 .cp-note{font-size:13px; color:var(--ink-3); line-height:1.65; margin-top:18px}
 
-/* ---------- v66: 테마 관리 시트 ---------- */
+/* ---------- v67: 테마 관리 시트 (색 설정 정밀 개편) ---------- */
 /* 제목이 위에서 잘리지 않게 위쪽 여백 · 아이폰 홈바와 겹치지 않게 아래쪽 안전 영역 */
-.sheet.sheet-theme{padding-top:20px; padding-bottom:calc(30px + env(safe-area-inset-bottom))}
-.sheet.sheet-theme .sheet-hd{padding-top:2px}
+.sheet.sheet-theme{padding-top:22px; padding-bottom:calc(34px + env(safe-area-inset-bottom))}
+.sheet.sheet-theme .sheet-hd{padding-top:0}
+
+/* 미리 보기 — 고른 색이 앱에서 어떻게 보이는지 작은 화면 하나로 */
+.tm-prev{margin-top:16px; padding:11px 11px 9px; border:1px solid var(--line); border-radius:16px; background:var(--surface)}
+.tm-prev-hd{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0 2px 9px}
+.tm-prev-hd span:first-child{font-size:12px; font-weight:600; color:var(--sub); letter-spacing:.02em}
+.tm-prev-tag{font-size:11px; font-weight:500; color:var(--sub)}
+.tm-prev-body{padding:10px 10px 9px; border-radius:11px; background:var(--bg)}
+.tp-ev{display:flex; align-items:center; height:17px; padding:0 7px; border-radius:5px;
+  font-size:9.5px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; overflow:hidden}
+.tp-ev + .tp-ev{margin-top:4px}
+.tp-chips{display:flex; gap:5px; margin-top:9px}
+.tp-chip{display:inline-flex; align-items:center; height:20px; padding:0 8px; border-radius:6px;
+  border:1px solid var(--line); background:var(--bg); font-size:9.5px; font-weight:600; color:var(--sub)}
+.tp-chip.on{border-color:transparent}
+.tp-card{display:flex; align-items:center; gap:6px; height:28px; margin-top:7px; padding:0 8px;
+  border-radius:8px; font-size:10.5px; font-weight:600; letter-spacing:-.01em}
+.tp-card svg{width:11px; height:11px}
+.tp-tabs{display:flex; align-items:flex-start; margin-top:10px; padding-top:8px; border-top:.5px solid var(--line)}
+.tp-tab{flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--sub)}
+.tp-tab svg{width:13px; height:13px}
+.tp-tab b{font-size:8px; font-weight:600; letter-spacing:-.02em}
+
+/* 사람·탭 칩 — 34px 한 줄, 칩 안에 그 색 점 */
 .tm-chips{display:flex; gap:8px; margin-top:2px}
 .tm-chip{
-  flex:0 1 auto; display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 13px;
-  border:1px solid var(--line); border-radius:12px; background:var(--surface);
-  font-size:14px; font-weight:600; letter-spacing:-.02em; color:var(--ink-2); white-space:nowrap
+  flex:0 1 auto; display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px;
+  border:1px solid var(--line); border-radius:11px; background:var(--surface);
+  font-size:13px; font-weight:600; letter-spacing:-.02em; color:var(--sub); white-space:nowrap
 }
 .tm-chip.sel{border-color:var(--ink); color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
-.tm-chip .tm-dot{width:12px; height:12px; border-radius:50%; flex:0 0 12px; box-shadow:inset 0 0 0 1px rgba(28,28,30,.12)}
-.tm-chip.tm-acc-chip{flex:1 1 0; min-width:0; justify-content:center; padding:0 6px}
-.tm-pal{display:grid; grid-template-columns:repeat(6,1fr); gap:9px; margin-top:14px; justify-items:center}
-.tm-pal.tm-acc-pal{grid-template-columns:repeat(7,1fr)}
-.tm-pal .sw{width:100%; max-width:40px; height:auto; aspect-ratio:1/1; border-radius:50%; border:0}
-.tm-pal .tm-sw.sel{box-shadow:inset 0 0 0 2px var(--surface), 0 0 0 1.5px var(--ink)}
+.tm-chip .tm-dot{width:10px; height:10px; border-radius:50%; flex:0 0 10px; box-shadow:inset 0 0 0 1px rgba(28,28,30,.12)}
+.tm-chip .tm-dot.lt{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.tm-chip.tm-acc-chip{flex:1 1 0; min-width:0; justify-content:center; padding:0 4px}
+.tm-chip.tm-acc-chip.sel{box-shadow:none}
+.tm-chip.tm-acc-chip.sel.lt{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
+
+/* 팔레트 — 일정 색 5×2 · 포인트 색 6×2, 맨 끝 한 줄 가운데 무지개 동그라미 */
+.tm-pal{display:grid; grid-template-columns:repeat(var(--tm-cols,6),1fr);
+  column-gap:8px; row-gap:11px; margin-top:15px; justify-items:center; align-items:center}
+.tm-pal .sw{width:100%; max-width:42px; height:auto; aspect-ratio:1/1; border-radius:50%; border:0}
+.tm-pal .tm-sw{box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent)}
+.tm-pal .tm-sw.tm-lt{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.tm-pal .tm-sw.sel{box-shadow:inset 0 0 0 2.5px var(--bg), 0 0 0 2px var(--text)}
 .tm-rainbow{
   position:relative; display:block; overflow:hidden; border:0;
+  grid-column:1 / -1; justify-self:center; margin-top:3px;
+  width:38px !important; height:38px !important; max-width:38px !important;
   background:conic-gradient(#E8737A,#E8A05C,#E8D45C,#7FBF7F,#5FA8C4,#7F7FBF,#C47FB0,#E8737A)
 }
 .tm-rainbow input[type=color]{
