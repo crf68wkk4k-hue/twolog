@@ -3369,7 +3369,7 @@ html[data-mode="dark"] .ncard{box-shadow:none; border:0.5px solid var(--line)}
   position:absolute; inset:0; left:0; top:0; right:0; bottom:0;
   height:auto; min-width:0; padding:0; margin:0;
   display:flex; align-items:center; justify-content:center;
-  border-radius:4px !important; background:rgba(17,17,17,.46);
+  border-radius:4px !important; background:rgba(17,17,17,.55);
   color:var(--on-solid); font-size:15px; font-weight:600; letter-spacing:-.01em;
   -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none
 }
