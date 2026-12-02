@@ -3416,8 +3416,10 @@ html[data-mode="dark"] .cmt-form .cmt-send,html[data-theme="dark"] .cmt-form .cm
 .dgal-tag,.dgal-tag.on{font-size:13px; font-weight:400; color:var(--sub)}
 .dgal-dot{font-size:13px; color:var(--sub)}
 
-/* 사진 그리드 — 3열 · 간격 8px · 각진 정사각 · 좌우 20px 균형 */
-.polas{grid-template-columns:repeat(3,1fr); gap:8px; padding:0 20px}
+/* 사진 그리드 — 3열 · 간격 3px · 각진 정사각 · 좌우 20px 균형
+   (v64: 간격 8px → 3px — 예전 갤러리 규격. 사진이 얇은 3px 흰 선으로 붙어
+    칸 폭이 111px → 115px 로 조금 커지고, 날짜 머리(.pday-hd)의 좌우 20px 과 정렬) */
+.polas{grid-template-columns:repeat(3,1fr); gap:3px; padding:0 20px}
 .pola .pola-pic{aspect-ratio:1/1; border-radius:0; overflow:hidden; background:var(--surface-2)}
 .pola .pola-pic img,.pola .pola-pic svg{border-radius:0}
 .pola{border-radius:0}
