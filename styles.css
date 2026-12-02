@@ -219,11 +219,12 @@ h1,h2,h3,p{margin:0}
 .cal-arrow{width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:0; color:var(--ink-3)}
 .cal-arrow svg{width:15px; height:15px}
 .cal-arrow:active{background:var(--surface-2)}
-.cal-search{width:32px; height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:center; border-radius:0; color:var(--ink-2)}
+.cal-search{width:34px; height:34px; flex:0 0 34px; display:flex; align-items:center; justify-content:center; border-radius:0; color:var(--text)}
+.cal-search svg{width:22px; height:22px}
 .cal-search:active{background:var(--surface-2)}
 /* v21: 캘린더의 한글은 다른 화면과 같은 앱 폰트(My 에서 고른 글씨체)를 그대로 따릅니다 */
-.cal{margin:10px 9px 0; background:transparent; border:0; border-radius:0; padding:4px 0 8px}   /* v21: 양끝을 화면 가까이 넓게 */
-.cal-week{display:grid; grid-template-columns:repeat(7,1fr); padding-bottom:6px}
+.cal{margin:12px 9px 0; background:transparent; border:0; border-radius:0; padding:8px 0 14px}   /* v74: 위아래 숨 쉴 틈을 늘려 달력이 화면에 시원하게 */
+.cal-week{display:grid; grid-template-columns:repeat(7,1fr); padding-bottom:10px}   /* v74: 6 → 10px */
 .cal-week span{text-align:center; font-size:13px; font-weight:600; color:var(--ink-3); letter-spacing:0}
 .cal-week span:first-child{color:var(--hol)}   /* v21: 「일」도 공휴일과 같은 진한 빨강 */
 .cal-week span:last-child{color:var(--sub)}
@@ -2458,6 +2459,15 @@ html[data-mode="dark"] .d41-panel{background:rgba(26,26,29,.94)}
   letter-spacing:-.01em; cursor:pointer
 }
 .dcmt-day .cmt-acts{margin-top:5px}
+/* v74: 내 댓글 「수정」 모드 — 입력창 바로 위에 「댓글 수정 중 · 수정 취소 ×」 */
+.cmt-editbar{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-top:12px; padding:0 2px}
+.cmt-editbar span{font-size:12px; font-weight:600; color:var(--point, var(--ink)); letter-spacing:-.01em}
+.cmt-editbar button{font-size:12px; font-weight:600; color:var(--ink-3); letter-spacing:-.01em}
+.cmt-editbar button:active{color:var(--ink)}
+.cmt-editbar + .cmt-form{margin-top:6px; padding-top:0; border-top:0}
+/* 고친 댓글에는 시각 옆에 작은 「수정됨」 */
+.cmt-h .cmt-ed{font-size:11px; letter-spacing:-.01em; color:var(--ink-3)}
 
 /* ==========================================================================
    v41 — 사진 추가·수정 시트: 「기록 이름」 + 「날짜」를 한 줄에,
@@ -2951,15 +2961,15 @@ html[data-mode="dark"] .exp-cat-amt.down{color:var(--sub)}
 /* ==========================================================================
    v54 — 캘린더 «연속 달력» (헤더 달력 아이콘 · 위아래로 이어지는 여러 달)
    ========================================================================== */
-/* 헤더 오른쪽: [연속 달력 아이콘][돋보기] — 돋보기는 그대로 맨 오른쪽 끝 20px */
-.cal-acts{display:flex; align-items:center; gap:2px; flex:0 0 auto}
-.cal-cont-btn{width:32px; height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:center;
-  color:var(--ink-2); background:transparent}
-.cal-cont-btn svg{width:19px; height:19px}
+/* 헤더 오른쪽: [돋보기][연속 달력 아이콘] — v74 에서 사진첩 머리와 같은 「찾기 · 달력」 순서로,
+   아이콘도 22px · var(--text) 로 다른 탭 머리와 통일했습니다. */
+.cal-acts{display:flex; align-items:center; gap:4px; flex:0 0 auto}
+.cal-cont-btn{width:34px; height:34px; flex:0 0 34px; display:flex; align-items:center; justify-content:center;
+  color:var(--text); background:transparent}
+.cal-cont-btn svg{width:22px; height:22px}
 .cal-cont-btn:active{background:var(--surface-2)}
 /* 켜져 있을 때 — 진한 주황(액센트)으로 채워 «연속 보기 중» 을 알려요 */
 .cal-cont-btn.on{color:var(--accent-deep); background:var(--accent-soft); box-shadow:inset 0 0 0 1px rgba(217,107,82,.28)}
-html[data-mode="dark"] .cal-cont-btn{color:var(--sub)}
 html[data-mode="dark"] .cal-cont-btn.on{color:var(--accent); background:rgba(217,107,82,.20); box-shadow:inset 0 0 0 1px rgba(240,161,140,.34)}
 
 /* 연속 보기에서는 화면(#s-cal)이 세 칸(머리 · 스크롤 · 아래 패널)으로 나뉘어 꽉 찹니다.

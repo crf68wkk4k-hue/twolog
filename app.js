@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v73";
+  var APP_VERSION = "v74";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -1882,7 +1882,8 @@
     return '<div class="cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>';
   }
 
-  /* 헤더 한 줄 — 「11월」 + 작은 화살표 두 개 + (연속 달력 아이콘) + 돋보기.
+  /* 헤더 한 줄 — 「11월」 + 작은 화살표 두 개 + 돋보기 + (연속 달력 아이콘).
+     v74: 오른쪽 두 아이콘 순서를 사진첩 머리와 같게 「찾기 · 달력」로 바꿨습니다.
      연속 보기에서는 연도 칸을 늘 두고, 스크롤에 맞춰 보였다 숨겼다 합니다. */
   function calTopHtml(y, m, cont) {
     var thisYear = Number(today.slice(0, 4));
@@ -1896,9 +1897,9 @@
       '<button type="button" class="cal-arrow" data-act="calNext" aria-label="다음 달">' + IC.right + "</button>" +
       "</span></div>" +
       '<div class="cal-acts">' +
+      '<button type="button" class="cal-search" data-act="calSearch" aria-label="일정 검색" title="일정 검색">' + IC.search + "</button>" +
       '<button type="button" class="cal-cont-btn' + (cont ? " on" : "") + '" data-act="calScrollToggle"' +
       ' aria-label="연속 달력 보기" aria-pressed="' + (cont ? "true" : "false") + '" title="연속 달력 보기">' + IC.cal + "</button>" +
-      '<button type="button" class="cal-search" data-act="calSearch" aria-label="일정 검색" title="일정 검색">' + IC.search + "</button>" +
       "</div></div>";
   }
 
@@ -1927,7 +1928,9 @@
        ROW_PAD = 마지막 줄 아래 여백입니다.
        v27: 한 칸에 일정이 여러 개면 막대 사이 빈틈 없이 딱 붙여 쌓습니다(LANE_H = 막대 16). */
     /* v28: 한 날에 보이는 일정 막대는 두 줄까지 — 세 개부터는 날짜 칸에 「+1」처럼 알려 줘요 */
-    var LANE_H = 16, TOP_H = 38, ROW_MIN = 74, ROW_PAD = 12, MAX_LANE = 2;
+    /* v74: 달력이 위쪽에 납작하게 몰리지 않게 한 주를 74 → 92px 로 넉넉히 —
+       날짜 숫자 아래 숨 쉴 틈(TOP_H 38 → 44)과 마지막 줄 여백(ROW_PAD 12 → 16)도 함께 늘렸습니다. */
+    var LANE_H = 16, TOP_H = 44, ROW_MIN = 92, ROW_PAD = 16, MAX_LANE = 2;
     var html = '<div class="cal-grid">';
     for (var w = 0; w < cells.length / 7; w++) {
       var wk = cells.slice(w * 7, w * 7 + 7);
@@ -1966,10 +1969,10 @@
       /* v24: 공휴일 이름이 있는 주는 그 이름 아래에서 일정 줄이 시작하게 조금 내립니다 */
       var holRow = wk.some(function (dsH) { return !!dsH && !!holName(dsH); });
       var topBase = TOP_H + (holRow ? 13 : 0);
-      var rowsH = Math.max(ROW_MIN, topBase + Math.min(lanes.length, MAX_LANE) * LANE_H + (ovfCount ? 22 : ROW_PAD));
+      var rowsH = Math.max(ROW_MIN, topBase + Math.min(lanes.length, MAX_LANE) * LANE_H + (ovfCount ? 24 : ROW_PAD));
       /* v21: 마지막 주에 일정이 없으면 그 빈 줄만큼 높이를 줄여 — 달력과 아래 일정이 훨씬 가깝게 */
       var lastRow = (w === cells.length / 7 - 1);
-      if (lastRow && !shown.length && !ovfCount) rowsH = topBase + 10;
+      if (lastRow && !shown.length && !ovfCount) rowsH = topBase + 16;
 
       html += '<div class="cal-row" style="height:' + rowsH + 'px"><div class="cal-daygrid">';
       for (var ci2 = 0; ci2 < 7; ci2++) {
@@ -7258,13 +7261,54 @@
       '" data-pid="' + esc(pid || "") + '">' +
       avSpan(who) +
       '<div class="cmt-b">' +
-      '<div class="cmt-h"><b>' + esc(cmtName(who)) + "</b><span>" + esc(cmtTime(c.at)) + "</span></div>" +
+      '<div class="cmt-h"><b>' + esc(cmtName(who)) + "</b><span>" + esc(cmtTime(c.at)) + "</span>" +
+      (c.edited ? '<span class="cmt-ed">수정됨</span>' : "") + "</div>" +
       (isReply && c.to ? '<div class="cmt-to">@' + esc(c.to) + "</div>" : "") +
       '<div class="cmt-t">' + esc(c.text || "") + "</div>" +
       '<div class="cmt-acts">' +
       '<button type="button" data-act="cmtReply" data-id="' + esc(parentId) + '" data-who="' + esc(who) + '" data-name="' + esc(cmtName(who)) + '">답글</button>' +
+      /* v74: 내가 쓴 댓글만 「수정」 — 누르면 아래 댓글 칸이 수정 모드로 바뀝니다 */
+      (mine ? '<button type="button" data-act="cmtEdit" data-id="' + esc(c.id) + '" data-parent="' + esc(parentId) + '">수정</button>' : "") +
       (mine ? '<button type="button" data-act="cmtDel" data-id="' + esc(c.id) + '" data-parent="' + esc(parentId) + '">삭제</button>' : "") +
       "</div></div></div>";
+  }
+  /* v74: 댓글 하나를 id 로 찾기 — 사진 id 를 알면 그 사진에서 먼저, 모르면 전체에서 */
+  function cmtFind(cid, pid) {
+    function scan(p) {
+      var cs = (p && p.comments) || [];
+      for (var i = 0; i < cs.length; i++) {
+        if (cs[i].id === cid) return { p: p, c: cs[i], parent: null };
+        var rs = cs[i].replies || [];
+        for (var j = 0; j < rs.length; j++) if (rs[j].id === cid) return { p: p, c: rs[j], parent: cs[i] };
+      }
+      return null;
+    }
+    var first = pid ? S.photos.filter(function (x) { return x.id === pid; })[0] : null;
+    var hit = first ? scan(first) : null;
+    if (hit) return hit;
+    for (var k = 0; k < S.photos.length; k++) {
+      var h2 = scan(S.photos[k]);
+      if (h2) return h2;
+    }
+    return null;
+  }
+  /* v74: 수정 모드 풀기 — 적던 글은 되돌리고 버튼은 「등록」으로, 안내 줄은 지웁니다 */
+  function cmtEditReset(f, sec) {
+    if (!f) return;
+    var eIn = f.querySelector('input[name="edit"]'); if (eIn) eIn.value = "";
+    var t = f.querySelector(".cmt-in");
+    if (t) {
+      t.value = String(f.getAttribute("data-draft") || "");
+      t.setAttribute("placeholder", "댓글 달기");
+      t.style.height = "";
+      t.style.overflowY = "hidden";
+      if (t.value) cmtGrow(t);
+    }
+    f.removeAttribute("data-draft");
+    var s = f.querySelector(".cmt-send");
+    if (s) { s.textContent = "등록"; s.classList.remove("editing"); }
+    var b = sec ? sec.querySelector(".cmt-editbar") : null;
+    if (b && b.parentNode) b.parentNode.removeChild(b);
   }
   function cmtListHtml(p) {
     var cs = (p && p.comments) || [];
@@ -7292,6 +7336,7 @@
     return '<form class="cmt-form" data-id="' + esc(p ? p.id : "") + '" data-day="' + esc(day || "") + '">' +
       '<input type="hidden" name="re" value="">' +
       '<input type="hidden" name="repid" value="">' +
+      '<input type="hidden" name="edit" value="">' +
       avSpan("me") +
       '<textarea class="cmt-in" name="text" rows="1" placeholder="댓글 달기" autocomplete="off" ' +
       'enterkeyhint="send" aria-label="댓글"></textarea>' +
@@ -10170,6 +10215,48 @@
       if (cbC) cbC.parentNode.removeChild(cbC);
       return;
     }
+    /* v74: 내 댓글 고치기 — 아래 댓글 칸을 수정 모드로 (기존 글 채우고 · 버튼 「수정」 · 「수정 취소 ×」) */
+    if (act === "cmtEdit") {
+      var secE = el.closest ? el.closest(".dcmt") : null;
+      var fE = secE ? secE.querySelector(".cmt-form") : null;
+      if (!secE || !fE) return;
+      var rowE = el.closest ? el.closest(".cmt") : null;
+      var hitE = cmtFind(el.getAttribute("data-id"), rowE ? (rowE.getAttribute("data-pid") || "") : "");
+      if (!hitE) return;
+      /* 답글 모드·예전 수정 안내는 먼저 풀고 시작합니다 */
+      var reE = fE.querySelector('input[name="re"]'); if (reE) reE.value = "";
+      var rePidE = fE.querySelector('input[name="repid"]'); if (rePidE) rePidE.value = "";
+      var oldCb = secE.querySelector(".cmt-cancel"); if (oldCb && oldCb.parentNode) oldCb.parentNode.removeChild(oldCb);
+      var tinE = fE.querySelector(".cmt-in");
+      /* 처음 누를 때 적던 글은 「수정 취소」로 되돌려 줍니다 */
+      if (!fE.querySelector('input[name="edit"]') || !fE.querySelector('input[name="edit"]').value) {
+        fE.setAttribute("data-draft", tinE ? String(tinE.value || "") : "");
+      }
+      var editIn = fE.querySelector('input[name="edit"]'); if (editIn) editIn.value = hitE.c.id;
+      if (tinE) {
+        tinE.value = String(hitE.c.text || "");
+        tinE.setAttribute("placeholder", "댓글 수정");
+        try { tinE.focus(); } catch (e) {}
+        cmtGrow(tinE);
+        try { tinE.setSelectionRange(tinE.value.length, tinE.value.length); } catch (e) {}
+        if (tinE.scrollIntoView) { try { tinE.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+      }
+      var sendE = fE.querySelector(".cmt-send");
+      if (sendE) { sendE.textContent = "수정"; sendE.classList.add("editing"); }
+      var barE = secE.querySelector(".cmt-editbar");
+      if (barE && barE.parentNode) barE.parentNode.removeChild(barE);
+      barE = document.createElement("div");
+      barE.className = "cmt-editbar";
+      barE.innerHTML = '<span>댓글 수정 중</span><button type="button" data-act="cmtEditCancel" aria-label="수정 취소">수정 취소 ×</button>';
+      fE.parentNode.insertBefore(barE, fE);
+      return;
+    }
+    if (act === "cmtEditCancel") {
+      var secX = el.closest ? el.closest(".dcmt") : null;
+      var fX = secX ? secX.querySelector(".cmt-form") : null;
+      cmtEditReset(fX, secX);
+      return;
+    }
     if (act === "cmtDel") {
       var rowD = el.closest ? el.closest(".cmt") : null;
       var pidD = rowD ? (rowD.getAttribute("data-pid") || "") : "";
@@ -10735,6 +10822,18 @@
       if (!txt) { if (cin) cin.focus(); return; }
       var reId = String((cf.querySelector('input[name="re"]') || {}).value || "");
       var rePid = String((cf.querySelector('input[name="repid"]') || {}).value || "");
+      /* v74: 수정 모드 — 새 댓글을 더하지 않고 그 댓글의 글만 바꿉니다(수정 시각도 남김) */
+      var editId = String((cf.querySelector('input[name="edit"]') || {}).value || "");
+      if (editId) {
+        var hitU = cmtFind(editId, String(cf.getAttribute("data-id") || ""));
+        if (!hitU) { cmtEditReset(cf, cf.closest ? cf.closest(".dcmt") : null); return; }
+        hitU.c.text = txt;
+        hitU.c.edited = Date.now();
+        save();
+        refreshDayCmt(dayC || hitU.p);
+        toast("댓글을 수정했어요");
+        return;
+      }
       var rep = (dayC ? dayRepPhoto(dayC) : null) ||
         S.photos.filter(function (x) { return x.id === cf.getAttribute("data-id"); })[0];
       if (!rep) return;
