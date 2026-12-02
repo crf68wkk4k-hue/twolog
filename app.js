@@ -8114,7 +8114,7 @@
       setRow("lockArchiveSheet", IC.lock, "잠금 · 보관",
         lockOn() ? "화면 잠금 켜짐 · 기록 PDF 보내기" : "화면 잠금 · 기록 PDF 보내기") + "</div>";
 
-    /* ---- 3. 꾸미기 (v61: 화면 모드 라이트/다크/시스템 선택을 맨 위에) ---- */
+    /* ---- 3. 꾸미기 (v61: 화면 모드 라이트/다크 선택을 맨 위에 · v66: 시스템 없이 2칸) ---- */
     h += '<div class="my-gap"></div>';
     h += setSec("꾸미기");
     h += '<div class="set-group mode-card"><div class="mode-hd"><span class="mi" aria-hidden="true">' + IC.display +
