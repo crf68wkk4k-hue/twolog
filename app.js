@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v62";
+  var APP_VERSION = "v63";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -2311,9 +2311,11 @@
     var gTitle = groupTitleOf(k, g);
     var h = '<div class="ncard" role="button" tabindex="0" data-act="openGroup" data-tab="' + k + '" data-gid="' + g.id +
       '" aria-label="' + esc(gTitle) + ' 목록 열기">';
-    /* v62: 카드 머리의 파스텔 띠는 걷어냈어요 — 제목 13px/600 아래 얇은 0.5px 구분선만
-       (고른 제목 색 값은 지우지 않고 그대로 두되 화면에는 쓰지 않습니다) */
-    h += '<div class="nc-hd">' +
+    /* v63: 「제목 색」으로 고른 색을 카드 머리에 다시 채웁니다(v62 에서 연결이 끊겼던 부분).
+       저장된 g.titleBg 값은 그대로 읽기만 하고, 없으면(기본) 색 없이 --surface 그대로예요.
+       제목 글자색은 배경 명도에 맞춰 자동으로 고릅니다. */
+    var tBg = titleBgOf(g);
+    h += '<div class="nc-hd' + (tBg ? " tint" : "") + '"' + (tBg ? ' style="' + titleBgStyle(tBg) + '"' : "") + ">" +
       '<div class="nc-t">' + esc(gTitle) + "</div></div>";
     if (items.length) {
       /* v42: 미리보기는 5개까지 — 넘치면 카드 아래에 「+N개 더」 */
@@ -2325,6 +2327,70 @@
     }
     h += "</div>";
     return h;
+  }
+
+  /* v63: 카드 「제목 색」 — 저장된 값은 건드리지 않고 화면에만 다시 씁니다.
+     · titleBgOf  : #RRGGBB 만 인정(그 밖의 값·빈 값이면 ""), «기본»
+     · titleBgStyle: 머리 배경·글자색을 CSS 변수로 — 다크 모드는 같은 색을 --surface 와 섞은 값 */
+  var TITLE_INK_DARK = "#111111", TITLE_INK_LIGHT = "#FFFFFF";
+  var DARK_SURFACE_RGB = [42, 42, 44];      /* styles.css 다크 --surface #2A2A2C */
+  function hexRgbOf(hex) {
+    var s = String(hex || "").replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(s)) return null;
+    return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+  }
+  function rgbLum(c) {
+    var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  }
+  /* 두 글자색(검정·흰색) 중 배경과 대비가 더 큰 쪽 — 밝은 파스텔이면 어두운 글자, 어두운 색이면 흰 글자 */
+  function titleInkFor(c) {
+    var L = rgbLum(c), Ld = rgbLum([17, 17, 17]);
+    var withDark = (Math.max(L, Ld) + 0.05) / (Math.min(L, Ld) + 0.05);
+    var withLight = (Math.max(L, 1) + 0.05) / (Math.min(L, 1) + 0.05);
+    return withDark >= withLight ? TITLE_INK_DARK : TITLE_INK_LIGHT;
+  }
+  function titleBgOf(g) {
+    var v = String((g && g.titleBg) || "").toUpperCase();
+    return /^#[0-9A-F]{6}$/.test(v) ? v : "";
+  }
+  function titleBgStyle(hex) {
+    var c = hexRgbOf(hex);
+    if (!c) return "";
+    var dk = [0, 1, 2].map(function (i) { return Math.round(c[i] * 0.7 + DARK_SURFACE_RGB[i] * 0.3); });
+    var toHex = function (a) {
+      return "#" + a.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").toUpperCase();
+    };
+    return "--tbg:" + hex + ";--tbg-dk:" + toHex(dk) +
+      ";--tink:" + titleInkFor(c) + ";--tink-dk:" + titleInkFor(dk);
+  }
+
+  /* v63: 리스트 편집 시트 맨 위의 «카드 미리보기» — 고른 제목 색이 카드에서 어떻게 보이는지
+     제목을 치는 동안·색을 고르는 동안 그 자리에서 바로 바뀝니다. */
+  function cardPreviewHtml(k, g, isNew) {
+    var bg = titleBgOf(isNew ? newCard : g);
+    var title = String((isNew ? "" : g.title) || "");
+    var items = isNew ? ((newCard && newCard.items) || [])
+      : itemsOf(k).filter(function (x) { return x.gid === g.id; }).sort(byDone);
+    var h = '<div class="card-pv" id="cardPv">' +
+      '<div class="card-pv-hd' + (bg ? " tint" : "") + '"' + (bg ? ' style="' + titleBgStyle(bg) + '"' : "") + ">" +
+      '<span class="card-pv-t">' + esc(title) + "</span></div>";
+    h += '<div class="card-pv-bd">';
+    if (!items.length) h += '<span class="card-pv-i mute">아직 비어 있어요</span>';
+    items.slice(0, 2).forEach(function (it) {
+      var label = k === "log" ? String(it.title || "") : itTitle(it);
+      h += '<span class="card-pv-i">' + esc(label) + "</span>";
+    });
+    h += "</div></div>";
+    return h;
+  }
+  /* 제목 입력칸에 글자를 칠 때마다 미리보기 제목을 그대로 따라가게 */
+  function syncCardPreview() {
+    var pv = document.querySelector("#sheet #cardPv");
+    var tin = document.querySelector('#sheet #sheetForm input[name="title"]');
+    if (!pv || !tin) return;
+    var t = pv.querySelector(".card-pv-t");
+    if (t) t.textContent = tin.value;
   }
 
   /* v21: 카드 상세 시트의 제목 색 컬러판 — 제목 입력칸 바로 위,
@@ -2362,6 +2428,7 @@
     h += '<div class="form card-meta">' +
       '<div class="f"><label>제목</label><input class="field card-title-in" name="title" value="' + (isNew ? "" : esc(groupTitleOf(k, g))) + '" placeholder="예) 장보기" autocomplete="off"></div>' +
       "</div>";
+    h += cardPreviewHtml(k, g, isNew);
     h += '<div class="card-color-gap"></div>';
     h += cardColorPanel(k, g);
     h += '<div class="todo-label" style="margin-top:20px">To-do</div>';
@@ -2464,6 +2531,8 @@
     sheet.innerHTML = '<div class="grab"></div>' + cardSheetHtml(openCard.tab, g);
     var t2 = sheet.querySelector('#sheetForm input[name="title"]');
     if (t2 && typedT !== null) t2.value = typedT;
+    /* v63: 다시 그려도 미리보기 제목은 «지금 적어 둔» 제목을 따라가게 */
+    if (t2) syncCardPreview();
     sheet.scrollTop = st;
     rowMoveAnim("#sheet .card-items", rtBefore);
   }
@@ -5110,7 +5179,7 @@
 
   /* 사진첩 v17: 날짜별(최신순) 묶음 · v37: 날짜마다 정사각형 사진 (폴라로이드 틀은 걷어냈습니다)
      v62: 한 줄에 4장 — 넘치는 사진은 마지막(4번째) 칸에 +N 오버레이로 알려 줘요 */
-  var PHOTOS_PER_DAY = 4;   /* v62: 하루에 보이는 사진은 4장까지 */
+  var PHOTOS_PER_DAY = 3;   /* v63: 하루에 보이는 사진은 3장까지 — 한 줄 3열 */
   /* v39: 날짜 머리글은 「11월 18일」까지만 — 요일은 뺐어요. 태그는 날짜 옆에 가운데 점으로 이어 붙입니다. */
   function photoDayLabel(day) {
     var d = parse(day);
@@ -5180,8 +5249,8 @@
       }
       h += '<button type="button" class="pcell has' + (ds === today ? " today" : "") + '" data-act="pcalDay" data-date="' + ds +
         '" aria-label="' + m + "월 " + dayNo + "일" + (ds === today ? " (오늘)" : "") + " 사진 " + list.length + '장 열기">' +
-        photoImg(list[0]) + '<span class="pn">' + dayNo + "</span>" +
-        (list.length > 1 ? '<span class="pc">' + list.length + "</span>" : "") + dot + "</button>";
+        photoImg(list[0]) + '<span class="pn">' + dayNo + "</span>" + dot + "</button>";
+      /* v63: 오른쪽 아래 사진 장수 숫자(.pc)는 달력에서 보이지 않게 없앴어요 — 날짜 번호만 */
     });
     h += "</div></section>";
     return h;
@@ -6854,7 +6923,7 @@
   function cmtGrow(el) {
     if (!el || el.tagName !== "TEXTAREA") return;
     el.style.height = "auto";
-    var h = Math.min(CMT_MAX_H, Math.max(38, el.scrollHeight));
+    var h = Math.min(CMT_MAX_H, Math.max(36, el.scrollHeight));
     el.style.height = h + "px";
     el.style.overflowY = el.scrollHeight > CMT_MAX_H ? "auto" : "hidden";
   }
@@ -9187,6 +9256,13 @@
     /* v21: 노트 카드 시트에서 제목 바탕색을 고를 때 — 그 카드에만 바로 저장 */
     if (act === "pickCardColor") {
       var ccTab = el.getAttribute("data-tab") || "", ccGid = el.getAttribute("data-gid") || "";
+      /* v63: 시트 안 미리보기 머리도 고른 색으로 바로 바꿉니다 */
+      var ccPv = function (hex) {
+        var pv = document.querySelector("#sheet #cardPv .card-pv-hd");
+        if (!pv) return;
+        pv.classList.toggle("tint", !!hex);
+        pv.setAttribute("style", hex ? titleBgStyle(hex) : "");
+      };
       if (newCard && ccGid === newCard.gid) {
         /* 아직 저장 전인 새 카드 — 색만 기억해 두고 시트의 컬러판 표시를 바꿔요 */
         var ccv0 = String(el.getAttribute("data-color") || "");
@@ -9199,6 +9275,7 @@
           var rs0 = cp0.querySelector(".cp-reset");
           if (rs0) rs0.classList.toggle("on", !newCard.titleBg);
         }
+        ccPv(newCard.titleBg);
         return;
       }
       var ccg = groupOf(ccTab, ccGid);
@@ -9207,6 +9284,15 @@
       ccg.titleBg = /^#[0-9a-fA-F]{6}$/.test(ccv) ? ccv.toUpperCase() : "";
       save();
       /* 시트 안 컬러판 표시와 뒤의 카드 그리드를 함께 맞춰요 (적던 제목은 refreshCardSheet 가 지킵니다) */
+      var cpw = el.closest(".cp");
+      if (cpw) {
+        cpw.querySelectorAll(".sw").forEach(function (b) {
+          b.classList.toggle("sel", String(b.getAttribute("data-color") || "").toUpperCase() === ccg.titleBg);
+        });
+        var rsw = cpw.querySelector(".cp-reset");
+        if (rsw) rsw.classList.toggle("on", !ccg.titleBg);
+      }
+      ccPv(ccg.titleBg);
       renderDiary();
       return;
     }
@@ -10331,6 +10417,8 @@
 
   document.addEventListener("input", function (ev) {
     var t = ev.target;
+    /* v63: 리스트 편집 시트의 제목을 치는 대로 카드 미리보기 제목도 함께 */
+    if (t && t.name === "title" && t.closest && t.closest("#sheet #sheetForm")) { syncCardPreview(); return; }
     /* v45: 사진 댓글 칸 — 쓰는 만큼 아래로 늘어나요 */
     if (t && t.classList && t.classList.contains("cmt-in") && t.tagName === "TEXTAREA") { cmtGrow(t); return; }
     /* v45: 지출·정산 금액·예산 — 치는 대로 1,000 단위 쉼표 */
