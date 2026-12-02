@@ -595,7 +595,11 @@ with sync_playwright() as p:
     audit(page, "노트 · 다크")
     clip_audit(page, "노트 · 다크")
 
-    page.evaluate("() => document.querySelector('#s-diary .ncard[data-gid=\"nc-v63-a\"]').click()")
+    # 다크 시트는 색이 남아 있는 카드(메모 · #F2CFC9)로 — 미리보기 색까지 보이게
+    page.evaluate("""() => {
+      const id = window.__app.state.groups.todo[0].id;
+      document.querySelector('#s-diary .ncard[data-gid="' + id + '"]').click();
+    }""")
     page.wait_for_timeout(600)
     page.screenshot(path=os.path.join(SHOT, "v63-sheet-dark.png"))
     audit(page, "리스트 편집 시트 · 다크")
