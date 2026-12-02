@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v64";
+  var APP_VERSION = "v65";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -5569,9 +5569,15 @@
      간격만 좁히고 그대로 두면, 맨 아래로 스크롤했을 때 지난 날짜가 화면 위쪽에 잘려 걸쳐요.
      그래서 «화면에 꼭 다 들어가는 날짜 수»만큼만 보이도록 목록 끝에 여백을 두어,
      보이는 날짜는 모두 온전히 보이고 위로 스크롤하면 지난 날짜가 차례로 올라오게 합니다.
-     날짜가 화면에 다 들어가면(3개 이하) 지금처럼 세로 가운데에 모아 둡니다. */
-  var PHOTO_DAY_GAP = 20;    /* v62: 날짜 블록 사이 — 20px */
-  var PHOTO_BODY_PAD = 10;   /* styles.css 의 #s-photo .pbody 아래 여백 기본값 */
+     날짜가 화면에 다 들어가면(3개 이하) 지금처럼 세로 가운데에 모아 둡니다.
+     v65: 블록 높이 하나로 «곱해서» 어림하지 않고, 맨 아래(최근) 날짜부터 실제 높이를
+     역순으로 더해 «온전히 들어가는 날짜 수»를 세고 남는 높이를 전부 목록 끝 여백으로
+     넣습니다. 들어올 때 위쪽(아이콘 줄 바로 아래)에 이전 날짜 사진이 1px도 걸치지 않고,
+     아래에도 흰 여백이 남습니다(IMG_4849). */
+  var PHOTO_DAY_GAP = 20;       /* v62: 날짜 블록 사이 — 20px */
+  var PHOTO_BODY_PAD = 10;      /* styles.css 의 #s-photo .pbody 아래 여백 기본값 */
+  var PHOTO_BOTTOM_MIN = 18;    /* v65: 목록 끝 최소 여백 (+ 스크롤 영역 아래 10px = 28px) */
+  var PHOTO_MEASURE_N = 14;     /* v65: 높이를 재려고 잠깐 다 그려 보는 날짜 수(아래부터) */
   function photoFitDays() {
     var scr = document.getElementById("screens");
     var sec = document.getElementById("s-photo");
@@ -5579,29 +5585,52 @@
     var hdr = sec.querySelector(".hdr");
     var body = sec.querySelector(".pbody");
     var pdays = sec.querySelector(".pdays");
-    var days = pdays ? pdays.querySelectorAll(".pday") : [];
+    var days = pdays ? [].slice.call(pdays.querySelectorAll(".pday")) : [];
     if (!hdr || !body || !pdays || !days.length) return;
     var px = function (v) { return parseFloat(v) || 0; };
+    /* 다른 탭에서 그린 경우(화면이 아직 안 보임)에는 잴 수 없으니 건너뜁니다 */
+    var hdrH = Math.round(hdr.getBoundingClientRect().height);
+    if (!hdrH) return;
     var csB = getComputedStyle(body), csS = getComputedStyle(scr);
-    /* 아이콘 줄 아래 ~ 화면 아래(탭바·바깥 여백) 사이에 쓸 수 있는 높이
-       (아래 여백은 우리가 직접 넣으므로 늘 기본값으로 계산해요) */
-    var avail = scr.clientHeight - hdr.offsetHeight - px(csB.paddingTop) - PHOTO_BODY_PAD - px(csS.paddingBottom);
-    /* 날짜 블록 높이 — 모두 같은 모양이라 마지막(지금 그린) 블록으로 재요 */
-    var blockH = days[days.length - 1].offsetHeight;
-    var gap = PHOTO_DAY_GAP;
-    var padB = PHOTO_BODY_PAD;
-    if (blockH > 0) {
-      var step = blockH + gap;
-      var fit = Math.max(1, Math.floor((avail + gap) / step));
-      if (fit < days.length) {
-        /* 화면에 다 못 들어가는 만큼은 목록 끝 여백으로 — 잘려 걸치는 날짜가 없게 */
-        padB = Math.max(PHOTO_BODY_PAD, Math.round(avail - (fit * blockH + (fit - 1) * gap)));
-      }
+    var ptop = px(csB.paddingTop), pbot = px(csS.paddingBottom);
+    /* 아이콘 줄 아래 ~ 화면 아래(스크롤 영역 아래 여백 위) 사이에 쓸 수 있는 높이 */
+    var avail = Math.round(scr.clientHeight - hdrH - ptop - pbot);
+    /* v65: content-visibility:auto 로 그리기를 미뤄 둔 날짜는 높이가 «예상값»(--pday-h,
+       처음엔 260px)이라 그대로 재면 어긋납니다. 아래쪽 날짜 몇 개만 잠깐 실제로 그려
+       높이를 재고 바로 되돌립니다(같은 작업 안이라 화면에는 안 보여요). */
+    var forced = [];
+    for (var f = days.length - 1; f >= 0 && forced.length < PHOTO_MEASURE_N; f--) {
+      if (days[f].classList.contains("pday-last")) continue;
+      days[f].classList.add("pfit-on");
+      forced.push(days[f]);
     }
+    var heights = days.map(function (d) { return Math.round(d.getBoundingClientRect().height); });
+    forced.forEach(function (d) { d.classList.remove("pfit-on"); });
+    var blockH = heights[heights.length - 1] || 0;
+    var gap = PHOTO_DAY_GAP;
+    /* 맨 아래(가장 최근) 날짜부터 역순으로 더해 «온전히 들어가는 날짜 수» */
+    var fit = 0, sum = 0;
+    for (var i = heights.length - 1; i >= 0; i--) {
+      var h = heights[i] || blockH;
+      var add = h + (fit ? gap : 0);
+      /* 첫 날짜는 어떻게든 보이게, 그다음부터는 아래 여백까지 남기는 날짜만 */
+      if (fit && sum + add + PHOTO_BOTTOM_MIN > avail) break;
+      if (!fit && add > avail) { sum = add; fit = 1; break; }
+      sum += add; fit++;
+    }
+    if (!fit) { fit = 1; sum = blockH; }
+    var padB = Math.round(avail - sum);
+    /* 날짜가 화면에 다 들어가면(예전처럼) 목록을 세로 가운데에 모아 둡니다 —
+       아래 여백을 채워 버리면 위가 붙어 보이니까요. 넘칠 때만 남는 높이를 끝 여백으로 */
+    if (fit >= days.length || !(padB >= PHOTO_BOTTOM_MIN)) padB = PHOTO_BODY_PAD;
     pdays.style.setProperty("--pday-gap", gap + "px");
     body.style.paddingBottom = padB + "px";
     /* 화면 밖 날짜 블록의 «자리 잡아 두기» 높이도 실제 높이로 — 스크롤이 튀지 않게 */
     if (blockH > 0) pdays.style.setProperty("--pday-h", blockH + "px");
+    /* 날짜 머리에 스크롤이 멈출 때도 아이콘 줄 아래 같은 자리(흰 여백 아래)로 */
+    scr.style.scrollPaddingTop = hdrH + "px";
+    /* 확인용 — 지금 화면에 온전히 들어가는 날짜 수 */
+    sec.setAttribute("data-pfit", String(fit));
   }
   /* v39: 사진 목록의 맨 아래(가장 최근 날짜)로 — 목록이 짧으면 스크롤이 없어 그대로예요
      v41: 사진은 화면에 그려진 뒤 높이가 한 번 더 잡혀요. 그래서 바로 · 다음 프레임 ·

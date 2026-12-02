@@ -478,7 +478,7 @@ html[data-mode="dark"] .segs .seg-btn.active{background:var(--ink); border-color
 /* v43: 사진첩 목록 — 화면 밖 날짜 블록은 그리기를 미뤄 탭 전환이 빠르게 (최근 날짜는 바로) */
 #s-photo .pdays .pday:not(.pday-last){content-visibility:auto; contain-intrinsic-size:auto var(--pday-h, 260px)}
 /* v57: 사진첩 목록 — 한 화면에 날짜 3개. 스크롤할 때도 날짜 블록 경계에 살짝 붙어 멈춥니다 */
-#screens.photo-snap{scroll-snap-type:y proximity; scroll-padding-top:58px}
+#screens.photo-snap{scroll-snap-type:y proximity; scroll-padding-top:76px}
 #s-photo .pdays .pday{scroll-snap-align:start}
 .pday-hd{display:flex; align-items:baseline; gap:5px; padding:0 20px; margin-bottom:10px}
 .pday-hd .d{font-size:15px; font-weight:600; letter-spacing:-.03em; color:var(--ink)}
@@ -3400,8 +3400,15 @@ html[data-mode="dark"] .cmt-form .cmt-send,html[data-theme="dark"] .cmt-form .cm
 #s-photo .hdr .round-btn:active{background:transparent; opacity:.5; transform:none}
 #s-photo .hdr .round-btn.pc-toggle.on{background:transparent; border:0; color:var(--accent)}
 #s-photo .hdr-acts{gap:12px}
-#s-photo .hdr.hdr-min:not(.hdr-cal){height:56px; padding:10px 20px 4px}
+#s-photo .hdr.hdr-min:not(.hdr-cal){height:76px; padding:10px 20px 24px}
 #s-photo .hdr.hdr-cal{height:56px; padding:10px 20px 4px}
+/* v65: 사진첩 목록 머리줄 — 아이콘(🔍 📅 +) 아래로 24px 흰 여백을 두어,
+   목록과 날짜가 그 여백 «아래»에서 시작합니다(IMG_4849). 높이 56 → 76px 이라
+   위로 스크롤할 때 지나간 사진이 이 흰 띠 뒤로 완전히 가려집니다.
+   같은 이유로 #screens.photo-snap 의 scroll-padding-top 도 76px 로 맞췄어요. */
+/* v65: 들어올 때 날짜 블록 높이를 재기 전에 잠깐 다 그려 보는 동안만 쓰는 클래스
+   (content-visibility:auto 로 그리기가 미뤄진 날짜의 «예상 높이» 대신 실제 높이를 재려고) */
+#s-photo .pdays .pday.pfit-on{content-visibility:visible !important}
 #s-photo .hdr.hdr-cal + .pcal .pcal-stick{top:56px}
 
 /* 날짜 머리: 「11월 21일」 15/600 + 「롯데 리조트」 13(--sub) */
