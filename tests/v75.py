@@ -340,6 +340,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     t3 = pg.evaluate(TAB_JS)
     check("상대가 남긴 새 노트가 있으면 점이 보임", t3["dot"] and t3["dot"]["hidden"] is False, t3["dot"])
+    pg.screenshot(path=os.path.join(SHOT, "v75-tabbar-dot.png"))
     check("점은 노트 칸 우상단 9px", t3["dot"] and abs(t3["dot"]["w"] - 12) <= 1, t3["dot"])
     seen_raw = pg.evaluate("() => localStorage.getItem('twolog.noteSeen.v75')")
     check("읽음 표시는 localStorage 별도 키", bool(seen_raw) and "ids" in (seen_raw or ""),
