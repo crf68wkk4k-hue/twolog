@@ -3987,3 +3987,73 @@ html[data-mode="dark"] .todo.done .check{color:var(--fill-ink, var(--on-solid))}
 /* ---------- 2. v73: 채운 자리에는 겉 테두리 없음 ----------
    v72 에서 연한 색(isLight)일 때 칩·버튼·토글에 자동으로 덮던 얇은 테두리
    (--fill-edge inset 그림자)를 모두 걷어냈습니다. 바탕색만으로 보입니다. */
+
+/* ==========================================================================
+   v75 — 하단 탭바 아이콘 (오늘 D+n · 캘린더 오늘 날짜 · 노트 줄 · 사진첩 최근 사진)
+   --------------------------------------------------------------------------
+   탭 구조·라벨·높이·배경은 그대로 두고, 아이콘 자리만 «정보가 보이는 30×30 칸»으로
+   바꿨습니다. 값(D+n·날짜·썸네일·새 노트 점)은 app.js renderTabbar 가 채웁니다.
+     · 선택 #6F9250 · 선택 라벨 #3F5F2A(600) — 다크에서만 라벨을 밝게 보정
+     · 아이콘–라벨 간격 4px · 라벨 11px · 비선택 테두리 1.5px 회색
+   ========================================================================== */
+.tabbar{
+  --tb-sel:#6F9250;
+  --tb-sel-lb:#3F5F2A;
+  --tb-line:#D5D5D8;
+  --tb-dot:#E07B5F;
+}
+html[data-mode="dark"] .tabbar{--tb-sel-lb:#A9C88B; --tb-line:#4A4A4F}
+
+/* 칸 — 30×30 · 라벨과 4px */
+.tabbar .tab{gap:4px}
+.tabbar .tab .lb{font-size:11px; font-weight:500; color:var(--sub)}
+.tabbar .tab .ic{
+  position:relative; width:30px; height:30px;
+  display:flex; align-items:center; justify-content:center
+}
+.tabbar .tab.active{color:var(--tb-sel)}
+.tabbar .tab.active .lb{color:var(--tb-sel-lb); font-weight:600}
+
+/* 1. 오늘 — D+n 원 */
+.tb-dd{width:30px; height:30px; border-radius:50%; border:1.5px solid var(--tb-line);
+  display:flex; align-items:center; justify-content:center}
+.tb-dd i{font-style:normal; font-size:10.5px; font-weight:600; letter-spacing:-.04em;
+  line-height:1; color:var(--sub); white-space:nowrap; font-variant-numeric:tabular-nums}
+/* 30px 원 안에 또박또박 들어가도록 자릿수에 맞춰 크기를 줄입니다 */
+.tb-dd[data-len="m"] i{font-size:9.5px}
+.tb-dd[data-len="l"] i{font-size:7.5px}
+.tb-dd[data-len="xl"] i{font-size:7px}
+.tb-dd[data-len="xxl"] i{font-size:6px}
+.tab.active .tb-dd{border-color:var(--tb-sel)}
+.tab.active .tb-dd i{color:var(--tb-sel)}
+
+/* 2. 캘린더 — 오늘 날짜 숫자 */
+.tb-cal{width:30px; height:30px; border-radius:8px; border:1.5px solid var(--tb-line);
+  display:flex; align-items:center; justify-content:center}
+.tb-cal i{font-style:normal; font-size:15px; font-weight:700; line-height:1;
+  color:var(--ink); font-variant-numeric:tabular-nums}
+.tab.active .tb-cal{background:var(--tb-sel); border-color:var(--tb-sel)}
+.tab.active .tb-cal i{color:#FFFFFF}
+
+/* 3. 노트 — 가로줄 3개 (3번째는 60%) */
+.tb-note{width:30px; height:30px; border-radius:8px; border:1.5px solid var(--tb-line);
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+  gap:3px; padding:0 7px}
+.tb-note i{display:block; width:100%; height:1.5px; border-radius:2px; background:var(--sub)}
+.tb-note i:nth-child(3){width:60%}
+.tab.active .tb-note{border-color:var(--tb-sel)}
+.tab.active .tb-note i{background:var(--tb-sel)}
+
+/* 상대가 남긴 새 노트 — 칸 우상단 코랄 점 (흰 테두리 1.5px) */
+.tb-dot{position:absolute; top:-2px; right:-2px; width:9px; height:9px;
+  box-sizing:content-box; border-radius:50%;
+  background:var(--tb-dot); border:1.5px solid var(--bg)}
+.tb-dot[hidden]{display:none}
+
+/* 4. 사진첩 — 가장 최근 사진 (없으면 회색 칸) */
+.tb-photo{position:relative; display:block; width:30px; height:30px; border-radius:8px;
+  overflow:hidden; background:var(--surface)}
+.tb-photo img{display:block; width:100%; height:100%; object-fit:cover}
+.tb-photo.no-photo img{display:none}
+.tab.active .tb-photo::after{content:""; position:absolute; inset:0;
+  border:2px solid var(--tb-sel); border-radius:8px; pointer-events:none}

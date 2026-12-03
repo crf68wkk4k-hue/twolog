@@ -5,7 +5,7 @@
   /* ------------------------------------------------------------------ utils */
   /* v22: 앱 버전 — 업데이트할 때 sw.js 의 VERSION(twolog-vNN)과 함께 올려 주세요.
      My 탭 맨 윗줄 오른쪽에 「버전 vNN」으로 보입니다. */
-  var APP_VERSION = "v74";
+  var APP_VERSION = "v75";
   var KEY = "couple-app-v1";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -8905,16 +8905,170 @@
     if (current === "photo") renderPhoto();
     if (current === "set") renderSet();
     /* v61: 하단 탭은 오늘 · 캘린더 · 노트 · 사진첩 네 개. 설정은 홈 오른쪽 위 프로필 */
-    var tabs = [
-      ["home", "오늘", IC.home],
-      ["cal", "캘린더", IC.cal],
-      ["diary", "노트", IC.diary],
-      ["photo", "사진첩", IC.photo]
-    ];
-    $("#tabbar").innerHTML = tabs.map(function (t) {
-      return '<button class="tab' + (current === t[0] ? " active" : "") + '" data-act="nav" data-screen="' + t[0] + '" aria-current="' + (current === t[0] ? "page" : "false") + '">' +
-        '<span class="ic">' + t[2] + '</span><span class="lb">' + t[1] + '</span></button>';
-    }).join("");
+    /* v75: 탭바는 한 번만 만들고 값만 고칩니다(아래 renderTabbar) */
+    renderTabbar();
+  }
+
+  /* ==========================================================================
+     v75: 하단 탭바 — 글자·선 아이콘 대신 «그날의 정보»가 보이는 네 칸
+     --------------------------------------------------------------------------
+       · 오늘  : 만난 날부터 센 D+n (원형)      · 캘린더 : 오늘 날짜 숫자 (둥근 네모)
+       · 노트  : 가로줄 3개 + 상대가 남긴 새 노트 점
+       · 사진첩: 가장 최근 사진 썸네일 (없으면 회색 칸)
+     탭을 옮길 때마다 #tabbar 를 innerHTML 로 갈아끼우면 <img> 가 다시 그려져
+     썸네일이 깜빡여요. 그래서 네 칸은 처음 한 번만 만들고, 바뀐 값만 넣습니다.
+     ========================================================================== */
+  var TB_HTML =
+    '<button class="tab" data-act="nav" data-screen="home" aria-current="false">' +
+      '<span class="ic"><span class="tb-dd"><i>D+0</i></span></span><span class="lb">오늘</span></button>' +
+    '<button class="tab" data-act="nav" data-screen="cal" aria-current="false">' +
+      '<span class="ic"><span class="tb-cal"><i>1</i></span></span><span class="lb">캘린더</span></button>' +
+    '<button class="tab" data-act="nav" data-screen="diary" aria-current="false">' +
+      '<span class="ic"><span class="tb-note"><i></i><i></i><i></i></span><span class="tb-dot" hidden></span></span>' +
+      '<span class="lb">노트</span></button>' +
+    '<button class="tab" data-act="nav" data-screen="photo" aria-current="false">' +
+      '<span class="ic"><span class="tb-photo no-photo"><img alt="" decoding="async"></span></span>' +
+      '<span class="lb">사진첩</span></button>';
+
+  /* 만난 날부터 오늘까지 — 홈·설정의 D-day 와 같은 계산(diffDays) */
+  function tbDays() {
+    var since = (S && S.couple && S.couple.since) || today;
+    return Math.max(0, diffDays(since, today));
+  }
+
+  /* 가장 최근 사진 — 날짜가 가장 늦고, 같은 날이면 나중에 담은 사진 */
+  function tbLatestPhoto() {
+    var ps = (S && S.photos) || [];
+    var best = null, bk = "";
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      if (!p || typeof p !== "object") continue;
+      var k = String(p.date || "").slice(0, 10) + "|" + String(100000 + i).slice(-6);
+      if (!best || k >= bk) { best = p; bk = k; }
+    }
+    return best;
+  }
+
+  /* ---- 상대가 남긴 새 노트 표시 ---------------------------------------------
+     앱의 노트는 «쓴 사람» 칸이 따로 없어요. 두 기기에서 맞춰지는 값은
+     할 일의 who(«나»·상대 이름·«함께»)와 카드 who 뿐이라, 그 값으로 «내 것»을
+     걸러 내고, 지난번 노트 탭을 볼 때 없던 항목이 지금 있으면 «새로 온 노트»로
+     봅니다. 읽음 표시는 이 폰 localStorage 에만 남겨 기록은 건드리지 않아요. */
+  var NOTE_SEEN = "twolog.noteSeen.v75";
+  var tbSeenSig = null;
+  function tbNoteList() {
+    var out = [];
+    var add = function (k, who) { if (k) out.push({ k: k, who: who }); };
+    var gr = (S && S.groups) || {};
+    Object.keys(gr).forEach(function (tab) {
+      (gr[tab] || []).forEach(function (g) { if (g && g.id) add("g:" + g.id, g.who); });
+    });
+    (S && S.todos ? S.todos : []).forEach(function (t) { if (t && t.id) add("t:" + t.id, t.who); });
+    (S && S.bucket ? S.bucket : []).forEach(function (b) { if (b && b.id) add("b:" + b.id, b.who); });
+    (S && S.logs ? S.logs : []).forEach(function (l) { if (l && l.id) add("l:" + l.id, l.who); });
+    (S && S.lists ? S.lists : []).forEach(function (l) {
+      if (!l) return;
+      if (l.id) add("L:" + l.id, l.who);
+      (l.items || []).forEach(function (it) { if (it && it.id) add("i:" + it.id, it.who); });
+    });
+    return out;
+  }
+  function tbIsMine(who) {
+    if (who === "me" || who === "나") return true;
+    var me = String((S && S.couple && S.couple.me) || "");
+    return !!me && who === me;
+  }
+  function tbSeenGet() {
+    try {
+      var raw = localStorage.getItem(NOTE_SEEN);
+      var v = raw ? JSON.parse(raw) : null;
+      return v && v.ids && typeof v.ids === "object" ? v : null;
+    } catch (e) { return null; }
+  }
+  function tbSeenSave(list) {
+    var ids = (list || tbNoteList()).map(function (x) { return x.k; });
+    var sig = ids.join(",");
+    if (sig === tbSeenSig) return;
+    tbSeenSig = sig;
+    try { localStorage.setItem(NOTE_SEEN, JSON.stringify({ at: Date.now(), ids: ids })); } catch (e) {}
+  }
+  /* 지난번에 못 본 노트가 남아 있는지 — 노트 화면을 보고 있으면 늘 읽음 */
+  function tbNoteUnread() {
+    var list = tbNoteList();
+    if (current === "diary") { tbSeenSave(list); return false; }
+    var seen = tbSeenGet();
+    if (!seen) { tbSeenSave(list); return false; }   /* 이 폰에서 처음 — 기준만 잡고 점은 안 띄워요 */
+    var set = {};
+    (seen.ids || []).forEach(function (k) { set[k] = 1; });
+    for (var i = 0; i < list.length; i++) {
+      if (!set[list[i].k] && !tbIsMine(list[i].who)) return true;
+    }
+    return false;
+  }
+
+  function renderTabbar() {
+    var tb = $("#tabbar");
+    if (!tb || !S) return;
+    if (!tb.querySelector(".tab")) tb.innerHTML = TB_HTML;
+    var q = function (s) { return tb.querySelector(s); };
+    ["home", "cal", "diary", "photo"].forEach(function (k) {
+      var b = q('[data-screen="' + k + '"]');
+      if (!b) return;
+      var on = current === k;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-current", on ? "page" : "false");
+    });
+    /* 오늘 — D+n (자릿수가 길면 조금 작게) */
+    var dd = "D+" + tbDays();
+    var ddIn = q(".tb-dd i");
+    if (ddIn) {
+      if (ddIn.textContent !== dd) ddIn.textContent = dd;
+      var dl = dd.length;
+      q(".tb-dd").setAttribute("data-len",
+        dl <= 3 ? "s" : dl === 4 ? "m" : dl === 5 ? "l" : dl === 6 ? "xl" : "xxl");
+    }
+    /* 캘린더 — 오늘 날짜 숫자 */
+    var calIn = q(".tb-cal i");
+    var dn = String(parse(today).getDate());
+    if (calIn && calIn.textContent !== dn) calIn.textContent = dn;
+    /* 사진첩 — 가장 최근 사진 (같은 주소면 그대로 두어 깜빡이지 않게) */
+    var ph = q(".tb-photo"), img = q(".tb-photo img");
+    if (ph && img) {
+      var p = tbLatestPhoto();
+      var src = p ? String(photoSrc(p) || "") : "";
+      if (img.getAttribute("src") !== src) {
+        if (src) { img.setAttribute("src", src); img.setAttribute("alt", p.title || p.album || "최근 사진"); }
+        else { img.removeAttribute("src"); img.setAttribute("alt", ""); }
+      }
+      ph.classList.toggle("no-photo", !src);
+    }
+    /* 노트 — 상대가 남긴 새 노트 점 */
+    var dot = q(".tb-dot");
+    if (dot) dot.hidden = !tbNoteUnread();
+  }
+
+  /* 자정이 지나면 «오늘»과 캘린더 숫자가 스스로 바뀌도록 한 번씩 예약 */
+  var tbMidnightOn = false;
+  function tbMidnight() {
+    if (tbMidnightOn) return;
+    tbMidnightOn = true;
+    var tick = function () {
+      var now = new Date();
+      var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+      var ms = next - now;
+      setTimeout(function () {
+        var prev = today;
+        today = iso(new Date());
+        if (prev !== today) {
+          if (S && S.ui) S.ui.calMonth = today.slice(0, 7);
+          var sw = document.getElementById("sheetWrap");
+          if (!sw || !sw.classList.contains("open")) { applyTheme(); renderAll(); }
+          else renderTabbar();
+        }
+        tick();
+      }, Math.max(1000, ms + 50));
+    };
+    tick();
   }
 
   /* v28: 캘린더는 열 때마다 «오늘이 속한 달»·«오늘 날짜»로 시작합니다.
@@ -11321,6 +11475,8 @@
     return Store.photos.urls(S.photos).then(function (map) {
       Object.keys(map || {}).forEach(function (id) { PHOTO_URLS[id] = map[id]; });
       if (BOOTED && current === "photo") renderPhoto();
+      /* v75: 받아 온 주소로 하단 탭바의 사진 썸네일도 채웁니다 */
+      if (BOOTED) renderTabbar();
     }).catch(function () {});
   }
 
@@ -11341,6 +11497,8 @@
     renderAll();
     BOOTED = true;
     loadPhotoUrls();
+    /* v75: 자정에 날짜가 바뀌면 탭바(오늘 D+n · 캘린더 숫자)도 스스로 갱신 */
+    tbMidnight();
     /* v18: 잠금이 켜져 있으면 앱을 열 때 4자리 화면을 먼저 */
     if (lockOn()) showLock();
   }
